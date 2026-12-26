@@ -28,7 +28,7 @@
             tgSidebarDark: '#0E1621',
           },
           fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            sans: ['Inter', 'Noto Sans Khmer', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
           }
         }
       }
@@ -36,11 +36,11 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
     body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-family: 'Inter', 'Noto Sans Khmer', system-ui, -apple-system, sans-serif;
       margin: 0;
       padding: 0;
       overflow: hidden;
@@ -66,13 +66,32 @@
     .scroll-area::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }
     .msg-row:hover .msg-actions { opacity: 1; pointer-events: auto; }
     .msg-actions { opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
+    @media (hover: none) {
+      .msg-row:active .msg-actions { opacity: 1; pointer-events: auto; }
+    }
+    @keyframes typingBounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+      30% { transform: translateY(-3px); opacity: 1; }
+    }
+    .typing-dot { animation: typingBounce 1.2s infinite ease-in-out; }
+    .typing-dot:nth-child(2) { animation-delay: 0.18s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.36s; }
+    @keyframes recPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.88); }
+    }
+    .rec-dot { animation: recPulse 1s infinite ease-in-out; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-900 dark:bg-tgSidebarDark dark:text-slate-100 h-screen w-screen overflow-hidden">
 
   <!-- AUTH SCREEN -->
   <div id="authScreen" class="h-full w-full flex items-center justify-center p-4 chat-wallpaper-light">
-    <div class="w-full max-w-md bg-white dark:bg-tgPanelDark rounded-3xl shadow-2xl border border-slate-200/80 dark:border-slate-700/70 p-6 sm:p-8">
+    <div class="w-full max-w-md bg-white dark:bg-tgPanelDark rounded-3xl shadow-2xl border border-slate-200/80 dark:border-slate-700/70 p-6 sm:p-8 relative">
+      <button id="authLangBtn" type="button" class="absolute top-4 right-4 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-tgBlue transition">
+        ខ្មែរ
+      </button>
+
       <div class="flex flex-col items-center text-center mb-6">
         <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-tgBlue to-sky-600 text-white flex items-center justify-center shadow-md mb-3">
           <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24">
@@ -80,10 +99,9 @@
           </svg>
         </div>
         <h1 class="text-xl font-bold tracking-tight">Meanchey Local Chat</h1>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Sign in to sync messages across your PC and phone.</p>
+        <p id="authSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Sign in to sync messages across your PC and phone.</p>
       </div>
 
-      <!-- Sign In / Sign Up Tabs -->
       <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 mb-5 text-xs font-semibold">
         <button id="tabSignIn" type="button" class="py-2 rounded-lg bg-white dark:bg-tgPanelDark text-slate-900 dark:text-white shadow-sm transition">Sign In</button>
         <button id="tabSignUp" type="button" class="py-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">Create Account</button>
@@ -91,15 +109,15 @@
 
       <form id="authForm" class="space-y-3.5">
         <div id="usernameField" class="hidden">
-          <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Display Name</label>
+          <label id="lblDisplayName" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Display Name</label>
           <input id="authUsername" type="text" placeholder="e.g. Alex" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-tgBlue/50" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Email</label>
+          <label id="lblEmail" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Email</label>
           <input id="authEmail" type="email" required placeholder="you@example.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-tgBlue/50" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Password</label>
+          <label id="lblPassword" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Password</label>
           <input id="authPassword" type="password" required minlength="6" placeholder="At least 6 characters" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-tgBlue/50" />
         </div>
 
@@ -125,8 +143,8 @@
     <!-- SIDEBAR -->
     <aside id="sidebar" class="flex flex-col w-full md:w-[340px] lg:w-[360px] shrink-0 bg-white dark:bg-tgPanelDark border-r border-slate-200 dark:border-slate-800/80 h-full z-20">
       <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/70">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div id="myAvatar" class="w-9 h-9 rounded-full bg-gradient-to-br from-tgBlue to-sky-600 text-white font-semibold flex items-center justify-center shrink-0 text-sm">
+        <button id="profileBtn" type="button" title="Edit profile" class="flex items-center gap-2.5 min-w-0 text-left hover:opacity-90 transition">
+          <div id="myAvatar" class="w-9 h-9 rounded-full bg-gradient-to-br from-tgBlue to-sky-600 text-white font-semibold flex items-center justify-center shrink-0 text-sm overflow-hidden">
             U
           </div>
           <div class="min-w-0">
@@ -136,9 +154,12 @@
               <span>Live · Supabase</span>
             </div>
           </div>
-        </div>
+        </button>
 
         <div class="flex items-center gap-0.5 shrink-0">
+          <button id="langToggleBtn" type="button" title="Switch language (EN / ខ្មែរ)" class="px-2 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-tgBlue transition">
+            ខ្មែរ
+          </button>
           <button id="contactsBtn" type="button" title="Add contact / Direct message" class="p-2 rounded-full text-slate-500 hover:text-tgBlue hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -183,12 +204,28 @@
 
       <div class="px-3.5 py-2.5 border-t border-slate-100 dark:border-slate-800/70 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between bg-slate-50/70 dark:bg-slate-900/40">
         <span id="roomCountLabel">3 chats</span>
-        <span id="syncStatusText">Synced</span>
+        <span id="onlineCountLabel" class="flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span id="syncStatusText">Synced</span>
+        </span>
       </div>
     </aside>
 
-    <!-- CHAT PANE -->
+    <!-- CHAT PANE (Drag & Drop Zone) -->
     <main id="chatPane" class="hidden md:flex flex-col flex-1 h-full min-w-0 relative chat-wallpaper-light">
+
+      <!-- Drag & Drop Overlay -->
+      <div id="dropOverlay" class="hidden absolute inset-0 bg-tgBlue/20 backdrop-blur-[2px] border-4 border-dashed border-tgBlue m-2 rounded-3xl z-40 flex flex-col items-center justify-center pointer-events-none">
+        <div class="bg-white dark:bg-tgPanelDark px-7 py-5 rounded-2xl shadow-2xl text-center">
+          <svg class="w-10 h-10 text-tgBlue mx-auto mb-2" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+          </svg>
+          <p id="dropOverlayTitle" class="font-semibold text-base text-slate-900 dark:text-white">Drop photos or files to send</p>
+          <p id="dropOverlaySub" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Multiple files supported (max 15 MB each)</p>
+        </div>
+      </div>
+
+      <!-- Header -->
       <header class="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 bg-white/95 dark:bg-tgPanelDark/95 backdrop-blur-sm border-b border-slate-200/80 dark:border-slate-800/80 z-10">
         <div class="flex items-center gap-2.5 min-w-0">
           <button id="backToListBtn" type="button" class="md:hidden p-1.5 -ml-1 rounded-full text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -196,55 +233,87 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
             </svg>
           </button>
-          <div id="activeRoomAvatar" class="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold text-sm shrink-0"></div>
+          <div id="activeRoomAvatar" class="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold text-sm shrink-0 overflow-hidden"></div>
           <div class="min-w-0">
             <h2 id="activeRoomTitle" class="font-semibold text-[15px] leading-tight truncate"></h2>
             <p id="activeRoomSubtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate"></p>
           </div>
         </div>
-        <button id="refreshMessagesBtn" type="button" title="Refresh messages" class="p-2 rounded-full text-slate-500 hover:text-tgBlue hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-        </button>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="toggleMsgSearchBtn" type="button" title="Search in chat" class="p-2 rounded-full text-slate-500 hover:text-tgBlue hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="7" />
+              <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
+            </svg>
+          </button>
+          <button id="refreshMessagesBtn" type="button" title="Refresh messages" class="p-2 rounded-full text-slate-500 hover:text-tgBlue hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
       </header>
+
+      <!-- In-Chat Search Bar -->
+      <div id="msgSearchBar" class="hidden px-4 py-2 bg-white/95 dark:bg-tgPanelDark/95 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2 z-10">
+        <input id="msgSearchInput" type="text" placeholder="Search messages in this chat..." class="flex-1 text-sm px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-tgBlue/50" />
+        <span id="msgSearchCount" class="text-xs text-slate-500 whitespace-nowrap"></span>
+        <button id="closeMsgSearchBtn" type="button" class="text-xs text-tgBlue hover:underline font-medium px-1.5">Done</button>
+      </div>
 
       <!-- Messages -->
       <div id="messagesContainer" class="flex-1 overflow-y-auto scroll-area px-3 sm:px-6 lg:px-14 py-4 space-y-2"></div>
 
-      <!-- Reply Preview -->
-      <div id="replyStrip" class="hidden mx-3 sm:mx-6 lg:mx-14 mb-1.5 px-3 py-2 rounded-xl bg-white/95 dark:bg-tgPanelDark/95 border-l-4 border-tgBlue shadow-sm flex items-center justify-between gap-3">
-        <div class="min-w-0">
-          <div id="replyStripLabel" class="text-[11px] font-semibold text-tgBlue"></div>
-          <div id="replyStripText" class="text-xs text-slate-600 dark:text-slate-300 truncate"></div>
+      <!-- Live Typing Indicator -->
+      <div id="typingBar" class="hidden px-3 sm:px-6 lg:px-14 pb-1.5">
+        <div class="inline-flex items-center gap-2 bg-white/90 dark:bg-tgInDark/90 text-xs text-slate-600 dark:text-slate-300 px-3 py-1.5 rounded-full shadow-sm">
+          <span id="typingName" class="font-medium"></span>
+          <span class="flex items-center gap-0.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-tgBlue typing-dot"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-tgBlue typing-dot"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-tgBlue typing-dot"></span>
+          </span>
         </div>
-        <button id="cancelReplyBtn" type="button" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-full">
+      </div>
+
+      <!-- Reply / Edit Preview Strip -->
+      <div id="contextStrip" class="hidden mx-3 sm:mx-6 lg:mx-14 mb-1.5 px-3 py-2 rounded-xl bg-white/95 dark:bg-tgPanelDark/95 border-l-4 border-tgBlue shadow-sm flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div id="contextStripLabel" class="text-[11px] font-semibold text-tgBlue"></div>
+          <div id="contextStripText" class="text-xs text-slate-600 dark:text-slate-300 truncate"></div>
+        </div>
+        <button id="cancelContextBtn" type="button" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-full">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
       </div>
 
-      <!-- Pending Attachment Preview -->
-      <div id="pendingFileStrip" class="hidden mx-3 sm:mx-6 lg:mx-14 mb-1.5 p-2 rounded-xl bg-white/95 dark:bg-tgPanelDark/95 shadow-sm flex items-center gap-3 max-w-xs border border-slate-200/70 dark:border-slate-700/70">
-        <img id="pendingImgThumb" src="" alt="Preview" class="hidden w-12 h-12 object-cover rounded-lg shrink-0" />
-        <div id="pendingFileIcon" class="hidden w-10 h-10 rounded-lg bg-tgBlue/15 text-tgBlue flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-          </svg>
+      <!-- Multiple Pending Files Queue Strip -->
+      <div id="pendingFilesStrip" class="hidden mx-3 sm:mx-6 lg:mx-14 mb-1.5 p-2 rounded-xl bg-white/95 dark:bg-tgPanelDark/95 shadow-sm border border-slate-200/70 dark:border-slate-700/70">
+        <div class="flex items-center justify-between px-1 mb-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+          <span id="pendingFilesCount">0 files attached</span>
+          <button id="clearAllFilesBtn" type="button" class="text-rose-500 hover:underline font-medium">Clear all</button>
         </div>
-        <div class="text-xs min-w-0 flex-1">
-          <p id="pendingFileName" class="font-medium truncate"></p>
-          <p id="pendingFileSize" class="text-slate-400"></p>
+        <div id="pendingFilesList" class="flex items-center gap-2 overflow-x-auto scroll-area pb-0.5"></div>
+      </div>
+
+      <!-- Voice Recording Active Bar -->
+      <div id="recordingBar" class="hidden mx-3 sm:mx-6 lg:mx-14 mb-1.5 px-3.5 py-2.5 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 shadow-sm flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-sm font-medium text-rose-600 dark:text-rose-300">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500 rec-dot"></span>
+          <span id="recordingLabel">Recording voice note</span>
+          <span id="recordingTimer" class="font-mono text-xs bg-white/80 dark:bg-slate-900/50 px-2 py-0.5 rounded-full">0:00</span>
         </div>
-        <button id="removePendingFileBtn" type="button" class="p-1 text-slate-400 hover:text-rose-500 rounded-full shrink-0">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-        </button>
+        <div class="flex items-center gap-1.5">
+          <button id="cancelRecordingBtn" type="button" class="px-3 py-1 rounded-full text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800">Cancel</button>
+          <button id="stopSendRecordingBtn" type="button" class="px-3 py-1 rounded-full text-xs font-semibold bg-tgBlue hover:bg-tgBlueDark text-white">Send</button>
+        </div>
       </div>
 
       <!-- Composer -->
       <div class="px-3 sm:px-6 lg:px-14 pb-3 pt-1 relative">
         <div id="emojiPicker" class="hidden absolute bottom-16 left-3 sm:left-6 lg:left-14 bg-white dark:bg-tgPanelDark border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-2.5 w-64 grid grid-cols-7 gap-1 z-30"></div>
 
-        <form id="messageForm" class="flex items-end gap-1.5 bg-white dark:bg-tgPanelDark rounded-2xl shadow-md px-2 py-1.5 border border-slate-200/70 dark:border-slate-700/60">
+        <form id="messageForm" class="flex items-end gap-1 bg-white dark:bg-tgPanelDark rounded-2xl shadow-md px-2 py-1.5 border border-slate-200/70 dark:border-slate-700/60">
           <button id="emojiBtn" type="button" title="Insert emoji" class="p-2 text-slate-500 hover:text-tgBlue dark:text-slate-400 rounded-full transition shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="9" />
@@ -254,14 +323,21 @@
             </svg>
           </button>
 
-          <label for="fileUploadInput" title="Attach photo or file" class="p-2 text-slate-500 hover:text-tgBlue dark:text-slate-400 rounded-full transition shrink-0 cursor-pointer">
+          <label for="fileUploadInput" title="Attach photos or files (multiple supported)" class="p-2 text-slate-500 hover:text-tgBlue dark:text-slate-400 rounded-full transition shrink-0 cursor-pointer">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
             </svg>
           </label>
-          <input id="fileUploadInput" type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip" class="hidden" />
+          <input id="fileUploadInput" type="file" multiple accept="image/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip" class="hidden" />
 
           <textarea id="messageInput" rows="1" placeholder="Write a message..." class="flex-1 resize-none max-h-32 py-2 px-1 text-[14.5px] bg-transparent text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none leading-snug"></textarea>
+
+          <button id="voiceBtn" type="button" title="Record voice note" class="p-2 text-slate-500 hover:text-rose-500 dark:text-slate-400 rounded-full transition shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4m-4 0h8" />
+            </svg>
+          </button>
 
           <button id="sendBtn" type="submit" title="Send message" class="p-2.5 rounded-full bg-tgBlue hover:bg-tgBlueDark text-white shadow-sm transition shrink-0 active:scale-95">
             <svg class="w-5 h-5 translate-x-px" fill="currentColor" viewBox="0 0 24 24">
@@ -273,26 +349,51 @@
     </main>
   </div>
 
+  <!-- PROFILE & AVATAR MODAL -->
+  <div id="profileModal" class="hidden fixed inset-0 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4 z-50">
+    <div class="bg-white dark:bg-tgPanelDark rounded-2xl shadow-2xl w-full max-w-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="profileModalTitle" class="font-semibold text-base">Edit Profile</h3>
+        <button id="closeProfileBtn" type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form id="profileForm" class="p-5 space-y-4">
+        <div class="flex flex-col items-center gap-2">
+          <div id="profileAvatarPreview" class="w-20 h-20 rounded-full bg-gradient-to-br from-tgBlue to-sky-600 text-white font-bold text-2xl flex items-center justify-center overflow-hidden shadow-md">U</div>
+          <label for="avatarUploadInput" class="text-xs font-semibold text-tgBlue hover:underline cursor-pointer">Change avatar photo</label>
+          <input id="avatarUploadInput" type="file" accept="image/*" class="hidden" />
+        </div>
+        <div>
+          <label id="lblProfileName" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Display Name</label>
+          <input id="profileNameInput" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-tgBlue/50" />
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button id="cancelProfileBtn" type="button" class="px-4 py-2 text-sm rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+          <button id="saveProfileBtn" type="submit" class="px-4 py-2 text-sm font-medium rounded-xl bg-tgBlue hover:bg-tgBlueDark text-white">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ADD CONTACT / DIRECT MESSAGE MODAL -->
   <div id="contactsModal" class="hidden fixed inset-0 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4 z-50">
     <div class="bg-white dark:bg-tgPanelDark rounded-2xl shadow-2xl w-full max-w-md max-h-[85vh] flex flex-col border border-slate-200 dark:border-slate-700 overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
         <div>
-          <h3 class="font-semibold text-base">Contacts &amp; Direct Messages</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Pick someone who signed up to start a 1-on-1 chat.</p>
+          <h3 id="contactsModalTitle" class="font-semibold text-base">Contacts &amp; Direct Messages</h3>
+          <p id="contactsModalSub" class="text-xs text-slate-500 dark:text-slate-400">Pick someone who signed up to start a 1-on-1 chat.</p>
         </div>
         <button id="closeContactsBtn" type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
       </div>
-
       <div class="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 shrink-0 flex items-center gap-2">
         <input id="contactSearchInput" type="text" placeholder="Search registered users..." class="flex-1 px-3 py-2 text-sm rounded-xl bg-slate-100 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-tgBlue/50" />
         <button id="refreshContactsBtn" type="button" title="Refresh contacts" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-tgBlue">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
         </button>
       </div>
-
       <div id="contactsList" class="flex-1 overflow-y-auto scroll-area p-2 space-y-1"></div>
     </div>
   </div>
@@ -301,22 +402,33 @@
   <div id="newRoomModal" class="hidden fixed inset-0 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4 z-50">
     <div class="bg-white dark:bg-tgPanelDark rounded-2xl shadow-2xl w-full max-w-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-        <h3 class="font-semibold text-base">Join or Create Group Room</h3>
+        <h3 id="newRoomModalTitle" class="font-semibold text-base">Join or Create Group Room</h3>
         <button id="closeNewRoomBtn" type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
       </div>
       <form id="newRoomForm" class="p-5 space-y-4">
         <div>
-          <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Room name</label>
+          <label id="lblRoomName" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Room name</label>
           <input id="newRoomName" type="text" required placeholder="e.g. Friends, Weekend Trip" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-tgBlue/50" />
-          <p class="text-[11px] text-slate-400 mt-1.5">Anyone who enters the same room name shares this live group chat.</p>
+          <p id="newRoomHint" class="text-[11px] text-slate-400 mt-1.5">Anyone who enters the same room name shares this live group chat.</p>
         </div>
         <div class="flex justify-end gap-2">
           <button id="cancelNewRoomBtn" type="button" class="px-4 py-2 text-sm rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
-          <button type="submit" class="px-4 py-2 text-sm font-medium rounded-xl bg-tgBlue hover:bg-tgBlueDark text-white">Open Room</button>
+          <button id="openRoomBtn" type="submit" class="px-4 py-2 text-sm font-medium rounded-xl bg-tgBlue hover:bg-tgBlueDark text-white">Open Room</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- CONFIRM DELETE MODAL (no browser confirm()) -->
+  <div id="deleteModal" class="hidden fixed inset-0 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4 z-50">
+    <div class="bg-white dark:bg-tgPanelDark rounded-2xl shadow-2xl w-full max-w-xs border border-slate-200 dark:border-slate-700 p-5 text-center space-y-4">
+      <p id="deleteModalText" class="font-semibold text-sm">Delete this message?</p>
+      <div class="flex justify-center gap-2">
+        <button id="cancelDeleteBtn" type="button" class="px-4 py-2 text-xs font-medium rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">Cancel</button>
+        <button id="confirmDeleteBtn" type="button" class="px-4 py-2 text-xs font-semibold rounded-xl bg-rose-600 hover:bg-rose-700 text-white">Delete</button>
+      </div>
     </div>
   </div>
 
@@ -331,6 +443,85 @@
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_3MRTj-eLmdibw0K2l5ta-Q_yuKYVMf0';
     const STORAGE_BUCKET = 'chat-files';
 
+    const I18N = {
+      en: {
+        langBtn: 'ខ្មែរ',
+        authSubtitle: 'Sign in to sync messages across your PC and phone.',
+        signIn: 'Sign In',
+        createAccount: 'Create Account',
+        displayName: 'Display Name',
+        email: 'Email',
+        password: 'Password',
+        demoBtn: 'Continue in offline demo mode',
+        searchChats: 'Search chats & contacts...',
+        searchMsgs: 'Search messages in this chat...',
+        writeMsg: 'Write a message...',
+        done: 'Done',
+        dropTitle: 'Drop photos or files to send',
+        dropSub: 'Multiple files supported (max 15 MB each)',
+        clearAll: 'Clear all',
+        recording: 'Recording voice note',
+        cancel: 'Cancel',
+        send: 'Send',
+        save: 'Save',
+        delete: 'Delete',
+        deleteConfirm: 'Delete this message?',
+        editProfile: 'Edit Profile',
+        contactsTitle: 'Contacts & Direct Messages',
+        contactsSub: 'Pick someone who signed up to start a 1-on-1 chat.',
+        newRoomTitle: 'Join or Create Group Room',
+        roomName: 'Room name',
+        newRoomHint: 'Anyone who enters the same room name shares this live group chat.',
+        openRoom: 'Open Room',
+        editMsg: 'Edit message',
+        replyTo: 'Reply to',
+        edited: 'edited',
+        noMsgs: 'No messages here yet',
+        noMsgsHint: 'Send a message, voice note, photo, or drag & drop files here!',
+        online: 'online',
+        typing: 'is typing',
+        tapDownload: 'Tap to download',
+      },
+      km: {
+        langBtn: 'EN',
+        authSubtitle: 'ចូលគណនីដើម្បីផ្ញើសាររវាងកុំព្យូទ័រ និងទូរស័ព្ទ។',
+        signIn: 'ចូលគណនី',
+        createAccount: 'បង្កើតគណនី',
+        displayName: 'ឈ្មោះបង្ហាញ',
+        email: 'អ៊ីមែល',
+        password: 'ពាក្យសម្ងាត់',
+        demoBtn: 'សាកល្បងក្នុងរបៀបសាកល្បង (Demo)',
+        searchChats: 'ស្វែងរកការជជែក និងទំនាក់ទំនង...',
+        searchMsgs: 'ស្វែងរកសារក្នុងបន្ទប់នេះ...',
+        writeMsg: 'សរសេរសារ...',
+        done: 'រួចរាល់',
+        dropTitle: 'ទម្លាក់រូបភាព ឬឯកសារដើម្បីផ្ញើ',
+        dropSub: 'អាចផ្ញើច្រើនឯកសារក្នុងពេលតែមួយ (អតិបរមា 15 MB)',
+        clearAll: 'លុបទាំងអស់',
+        recording: 'កំពុងថតសំឡេង',
+        cancel: 'បោះបង់',
+        send: 'ផ្ញើ',
+        save: 'រក្សាទុក',
+        delete: 'លុប',
+        deleteConfirm: 'តើអ្នកចង់លុបសារនេះមែនទេ?',
+        editProfile: 'កែប្រែប្រវត្តិរូប',
+        contactsTitle: 'ទំនាក់ទំនង និងសារផ្ទាល់ខ្លួន',
+        contactsSub: 'ជ្រើសរើសមិត្តភក្តិដើម្បីជជែកផ្ទាល់ខ្លួន។',
+        newRoomTitle: 'បង្កើត ឬចូលបន្ទប់ក្រុម',
+        roomName: 'ឈ្មោះបន្ទប់',
+        newRoomHint: 'អ្នកដែលបញ្ចូលឈ្មោះបន្ទប់ដូចគ្នា នឹងជជែកក្នុងក្រុមតែមួយ។',
+        openRoom: 'បើកបន្ទប់',
+        editMsg: 'កែប្រែសារ',
+        replyTo: 'ឆ្លើយតបទៅ',
+        edited: 'បានកែ',
+        noMsgs: 'មិនទាន់មានសារនៅទីនេះទេ',
+        noMsgsHint: 'ផ្ញើសារ សំឡេង រូបភាព ឬទម្លាក់ឯកសារមកទីនេះ!',
+        online: 'អនឡាញ',
+        typing: 'កំពុងសរសេរ',
+        tapDownload: 'ចុចដើម្បីទាញយក',
+      }
+    };
+
     const DEFAULT_ROOMS = [
       { id: 'family', name: 'Family Group', color: 'bg-emerald-500', subtitle: 'Shared family room', type: 'group' },
       { id: 'saved', name: 'Saved Messages', color: 'bg-tgBlue', subtitle: 'Your personal notes', type: 'saved' },
@@ -339,31 +530,91 @@
     const AVATAR_COLORS = ['bg-sky-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500', 'bg-teal-500'];
     const EMOJIS = ['😀','😂','🥰','😎','🥳','🤔','😮','🙏','👍','❤️','🔥','🎉','✨','💯','🙌','🤝','😅','😭','🤩','🍕','☕','🚀','📸','🎵','💬','✅','⭐','🌙'];
 
-    const STORAGE_ROOMS_KEY = 'pulsechat_rooms_v3';
+    const STORAGE_ROOMS_KEY = 'pulsechat_rooms_v4';
     const STORAGE_THEME_KEY = 'pulsechat_dark_v2';
+    const STORAGE_LANG_KEY = 'pulsechat_lang_v1';
 
     let sb = null;
     let isDemoMode = false;
+    let lang = 'en';
     let authMode = 'signin';
     let currentUser = null;
     let currentProfileName = 'You';
+    let currentAvatarUrl = '';
+    let pendingAvatarFile = null;
     let rooms = loadRooms();
     let contacts = [];
     let activeRoomId = 'family';
     let messages = [];
     let replyToMessage = null;
-    let pendingFile = null; // File object (live) or { name, size, type, dataUrl } (demo)
+    let editingMessageId = null;
+    let pendingDeleteId = null;
+    let pendingFiles = []; // array of { id, rawFile, name, size, type, dataUrl }
     let realtimeChannel = null;
+    let presenceChannel = null;
+    let onlineUserIds = new Set();
+    let typingUsers = new Map(); // userId -> { name, timer }
+    let lastTypingSent = 0;
     let roomSearchQuery = '';
+    let msgSearchQuery = '';
     let contactSearchQuery = '';
     let toastTimer = null;
+
+    // Voice recorder state
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recordTimerInterval = null;
+    let recordSeconds = 0;
+    let discardRecording = false;
+    let dragCounter = 0;
 
     try {
       if (window.supabase && typeof window.supabase.createClient === 'function') {
         sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       }
-    } catch (err) {
-      sb = null;
+    } catch (err) { sb = null; }
+
+    function t(key) { return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key; }
+
+    function applyLanguage() {
+      document.getElementById('authLangBtn').textContent = t('langBtn');
+      document.getElementById('langToggleBtn').textContent = t('langBtn');
+      document.getElementById('authSubtitle').textContent = t('authSubtitle');
+      document.getElementById('tabSignIn').textContent = t('signIn');
+      document.getElementById('tabSignUp').textContent = t('createAccount');
+      document.getElementById('lblDisplayName').textContent = t('displayName');
+      document.getElementById('lblEmail').textContent = t('email');
+      document.getElementById('lblPassword').textContent = t('password');
+      document.getElementById('authSubmitBtn').textContent = authMode === 'signup' ? t('createAccount') : t('signIn');
+      document.getElementById('enterDemoBtn').textContent = t('demoBtn');
+      document.getElementById('chatSearchInput').placeholder = t('searchChats');
+      document.getElementById('msgSearchInput').placeholder = t('searchMsgs');
+      document.getElementById('messageInput').placeholder = t('writeMsg');
+      document.getElementById('closeMsgSearchBtn').textContent = t('done');
+      document.getElementById('dropOverlayTitle').textContent = t('dropTitle');
+      document.getElementById('dropOverlaySub').textContent = t('dropSub');
+      document.getElementById('clearAllFilesBtn').textContent = t('clearAll');
+      document.getElementById('recordingLabel').textContent = t('recording');
+      document.getElementById('cancelRecordingBtn').textContent = t('cancel');
+      document.getElementById('stopSendRecordingBtn').textContent = t('send');
+      document.getElementById('profileModalTitle').textContent = t('editProfile');
+      document.getElementById('lblProfileName').textContent = t('displayName');
+      document.getElementById('cancelProfileBtn').textContent = t('cancel');
+      document.getElementById('saveProfileBtn').textContent = t('save');
+      document.getElementById('contactsModalTitle').textContent = t('contactsTitle');
+      document.getElementById('contactsModalSub').textContent = t('contactsSub');
+      document.getElementById('newRoomModalTitle').textContent = t('newRoomTitle');
+      document.getElementById('lblRoomName').textContent = t('roomName');
+      document.getElementById('newRoomHint').textContent = t('newRoomHint');
+      document.getElementById('cancelNewRoomBtn').textContent = t('cancel');
+      document.getElementById('openRoomBtn').textContent = t('openRoom');
+      document.getElementById('deleteModalText').textContent = t('deleteConfirm');
+      document.getElementById('cancelDeleteBtn').textContent = t('cancel');
+      document.getElementById('confirmDeleteBtn').textContent = t('delete');
+      try { localStorage.setItem(STORAGE_LANG_KEY, lang); } catch (e) {}
+      renderActiveHeaderSubtitle();
+      renderPendingFiles();
+      renderActiveMessages();
     }
 
     function loadRooms() {
@@ -376,34 +627,29 @@
       } catch (e) {}
       return DEFAULT_ROOMS.slice();
     }
-
-    function saveRooms() {
-      try { localStorage.setItem(STORAGE_ROOMS_KEY, JSON.stringify(rooms)); } catch (e) {}
-    }
+    function saveRooms() { try { localStorage.setItem(STORAGE_ROOMS_KEY, JSON.stringify(rooms)); } catch (e) {} }
 
     function escapeHtml(str) {
       return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
-
     function initials(name) {
       return String(name || '?').split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
     }
-
     function formatTime(isoOrMs) {
       const d = new Date(isoOrMs);
-      if (isNaN(d.getTime())) return '';
-      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return isNaN(d.getTime()) ? '' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }
-
     function formatBytes(bytes) {
       if (!bytes || bytes < 1024) return (bytes || 0) + ' B';
       if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
       return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+    function formatDuration(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}:${String(s).padStart(2, '0')}`;
     }
 
     function showToast(msg) {
@@ -411,134 +657,103 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function renderAvatarContent(el, name, avatarUrl) {
+      if (avatarUrl) {
+        el.innerHTML = `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(name)}" class="w-full h-full object-cover" />`;
+      } else {
+        el.textContent = initials(name);
+      }
     }
 
     function applyTheme(dark) {
       const root = document.documentElement;
       const moon = document.getElementById('moonIcon');
       const sun = document.getElementById('sunIcon');
-      if (dark) {
-        root.classList.add('dark');
-        moon.classList.add('hidden');
-        sun.classList.remove('hidden');
-      } else {
-        root.classList.remove('dark');
-        moon.classList.remove('hidden');
-        sun.classList.add('hidden');
-      }
+      if (dark) { root.classList.add('dark'); moon.classList.add('hidden'); sun.classList.remove('hidden'); }
+      else { root.classList.remove('dark'); moon.classList.remove('hidden'); sun.classList.add('hidden'); }
       try { localStorage.setItem(STORAGE_THEME_KEY, dark ? '1' : '0'); } catch (e) {}
     }
 
-    // Deterministic DM room ID so both people open the exact same room
-    function makeDmRoomId(uidA, uidB) {
-      return 'dm_' + [uidA, uidB].sort().join('_');
-    }
-
+    function makeDmRoomId(uidA, uidB) { return 'dm_' + [uidA, uidB].sort().join('_'); }
     function isDmRoomForOtherPeople(roomId) {
       if (!roomId || !roomId.startsWith('dm_')) return false;
-      if (!currentUser) return true;
-      return !roomId.includes(currentUser.id);
+      return !currentUser || !roomId.includes(currentUser.id);
+    }
+    function getDmPartnerProfile(roomId) {
+      if (!roomId || !roomId.startsWith('dm_') || !currentUser) return null;
+      const otherId = roomId.slice(3).split('_').find(p => p !== currentUser.id);
+      return contacts.find(c => c.id === otherId) || (otherId ? { id: otherId, username: 'Direct Message' } : null);
     }
 
     function ensureRoomExists(roomId, suggestedName) {
       if (!roomId || isDmRoomForOtherPeople(roomId)) return null;
       let existing = rooms.find(r => r.id === roomId);
       if (existing) {
-        if (suggestedName && existing.name.startsWith('Direct Message')) {
-          existing.name = suggestedName;
-          saveRooms();
-        }
+        if (suggestedName && existing.name.startsWith('Direct Message')) { existing.name = suggestedName; saveRooms(); }
         return existing;
       }
-
-      let name = suggestedName;
-      let type = 'group';
-      let subtitle = 'Shared room';
-
+      let name = suggestedName, type = 'group', subtitle = 'Shared room';
       if (roomId.startsWith('dm_')) {
-        type = 'direct';
-        subtitle = 'Direct message';
-        const parts = roomId.slice(3).split('_');
-        const otherId = parts.find(p => currentUser && p !== currentUser.id);
-        const matchProfile = contacts.find(c => c.id === otherId);
-        name = name || (matchProfile ? matchProfile.username : 'Direct Message');
+        type = 'direct'; subtitle = 'Direct message';
+        const partner = getDmPartnerProfile(roomId);
+        name = name || (partner ? partner.username : 'Direct Message');
       } else {
         name = name || roomId.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
       }
-
-      existing = {
-        id: roomId,
-        name,
-        color: AVATAR_COLORS[rooms.length % AVATAR_COLORS.length],
-        subtitle,
-        type
-      };
+      existing = { id: roomId, name, color: AVATAR_COLORS[rooms.length % AVATAR_COLORS.length], subtitle, type };
       rooms.push(existing);
       saveRooms();
       return existing;
     }
 
-    // Auth UI
+    // Auth
     function setAuthMode(mode) {
       authMode = mode;
-      const signInTab = document.getElementById('tabSignIn');
-      const signUpTab = document.getElementById('tabSignUp');
-      const usernameField = document.getElementById('usernameField');
-      const submitBtn = document.getElementById('authSubmitBtn');
       const activeCls = 'py-2 rounded-lg bg-white dark:bg-tgPanelDark text-slate-900 dark:text-white shadow-sm transition';
       const idleCls = 'py-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
       document.getElementById('authError').classList.add('hidden');
       document.getElementById('authSuccess').classList.add('hidden');
-
       if (mode === 'signup') {
-        signUpTab.className = activeCls;
-        signInTab.className = idleCls;
-        usernameField.classList.remove('hidden');
-        submitBtn.textContent = 'Create Account';
+        document.getElementById('tabSignUp').className = activeCls;
+        document.getElementById('tabSignIn').className = idleCls;
+        document.getElementById('usernameField').classList.remove('hidden');
+        document.getElementById('authSubmitBtn').textContent = t('createAccount');
       } else {
-        signInTab.className = activeCls;
-        signUpTab.className = idleCls;
-        usernameField.classList.add('hidden');
-        submitBtn.textContent = 'Sign In';
+        document.getElementById('tabSignIn').className = activeCls;
+        document.getElementById('tabSignUp').className = idleCls;
+        document.getElementById('usernameField').classList.add('hidden');
+        document.getElementById('authSubmitBtn').textContent = t('signIn');
       }
     }
-
     function showAuthError(msg) {
       const el = document.getElementById('authError');
-      el.textContent = msg;
-      el.classList.remove('hidden');
+      el.textContent = msg; el.classList.remove('hidden');
       document.getElementById('authSuccess').classList.add('hidden');
     }
-
     function showAuthSuccess(msg) {
       const el = document.getElementById('authSuccess');
-      el.textContent = msg;
-      el.classList.remove('hidden');
+      el.textContent = msg; el.classList.remove('hidden');
       document.getElementById('authError').classList.add('hidden');
     }
 
     async function handleAuthSubmit(e) {
       e.preventDefault();
-      if (!sb) {
-        showAuthError('Supabase library could not load in this preview. Open on GitHub Pages or continue in demo mode.');
-        return;
-      }
+      if (!sb) { showAuthError('Supabase could not load. Open on GitHub Pages or use demo mode.'); return; }
       const email = document.getElementById('authEmail').value.trim();
       const password = document.getElementById('authPassword').value;
       const username = document.getElementById('authUsername').value.trim() || email.split('@')[0];
       const submitBtn = document.getElementById('authSubmitBtn');
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Please wait...';
-
       try {
         if (authMode === 'signup') {
           const { data, error } = await sb.auth.signUp({ email, password });
           if (error) throw error;
           if (data.user && data.session) {
             await sb.from('profiles').upsert({ id: data.user.id, username });
-            currentUser = data.user;
-            currentProfileName = username;
+            currentUser = data.user; currentProfileName = username; currentAvatarUrl = '';
             enterApp(false);
           } else {
             showAuthSuccess('Account created! Check your email or turn off "Confirm email" in Supabase Auth settings.');
@@ -547,80 +762,77 @@
           const { data, error } = await sb.auth.signInWithPassword({ email, password });
           if (error) throw error;
           currentUser = data.user;
-          await loadProfileName();
+          await loadMyProfile();
           enterApp(false);
         }
       } catch (err) {
-        showAuthError(err.message || 'Authentication failed. Try again.');
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = authMode === 'signup' ? 'Create Account' : 'Sign In';
-      }
+        showAuthError(err.message || 'Authentication failed.');
+      } finally { submitBtn.disabled = false; }
     }
 
-    async function loadProfileName() {
+    async function loadMyProfile() {
       if (!sb || !currentUser) return;
       try {
-        const { data } = await sb.from('profiles').select('username').eq('id', currentUser.id).single();
+        const { data } = await sb.from('profiles').select('username, avatar_url').eq('id', currentUser.id).single();
         currentProfileName = (data && data.username) ? data.username : (currentUser.email || 'You').split('@')[0];
+        currentAvatarUrl = (data && data.avatar_url) ? data.avatar_url : '';
       } catch (e) {
         currentProfileName = (currentUser.email || 'You').split('@')[0];
+        currentAvatarUrl = '';
       }
     }
 
     async function loadContacts() {
       if (isDemoMode) {
         contacts = [
-          { id: 'demo-mom', username: 'Mom' },
-          { id: 'demo-alex', username: 'Alex' },
-          { id: 'demo-jordan', username: 'Jordan' }
+          { id: 'demo-mom', username: 'Mom', avatar_url: '' },
+          { id: 'demo-alex', username: 'Alex', avatar_url: '' },
+          { id: 'demo-jordan', username: 'Jordan', avatar_url: '' }
         ];
+        onlineUserIds = new Set(['demo-user', 'demo-alex']);
         renderContactsList();
         return;
       }
       if (!sb) return;
       try {
-        const { data, error } = await sb.from('profiles').select('id, username').order('username', { ascending: true });
+        const { data, error } = await sb.from('profiles').select('id, username, avatar_url').order('username', { ascending: true });
         if (error) throw error;
         contacts = (data || []).filter(p => !currentUser || p.id !== currentUser.id);
         renderContactsList();
-      } catch (err) {
-        showToast('Could not load contacts: ' + (err.message || 'Check profiles RLS'));
-      }
+        renderRoomList();
+        renderActiveHeaderSubtitle();
+      } catch (err) { showToast('Could not load contacts: ' + (err.message || 'Check profiles RLS')); }
     }
 
     function renderContactsList() {
       const container = document.getElementById('contactsList');
       const q = contactSearchQuery.trim().toLowerCase();
       const filtered = contacts.filter(c => (c.username || '').toLowerCase().includes(q));
-
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">${contacts.length === 0 ? 'No other registered users yet. Invite friends to sign up!' : 'No contacts match your search.'}</div>`;
+        container.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">${contacts.length === 0 ? 'No other registered users yet.' : 'No contacts match your search.'}</div>`;
         return;
       }
-
-      container.innerHTML = filtered.map((c, idx) => `
-        <button data-contact-id="${escapeHtml(c.id)}" data-contact-name="${escapeHtml(c.username)}" type="button"
-          class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition text-left">
-          <div class="w-10 h-10 rounded-full ${AVATAR_COLORS[idx % AVATAR_COLORS.length]} text-white font-semibold flex items-center justify-center shrink-0 text-sm">
-            ${escapeHtml(initials(c.username))}
-          </div>
-          <div class="min-w-0 flex-1">
-            <p class="font-semibold text-sm truncate">${escapeHtml(c.username)}</p>
-            <p class="text-[11.5px] text-slate-400">Tap to start direct chat</p>
-          </div>
-          <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h8m-4-4l4 4-4 4" />
-          </svg>
-        </button>
-      `).join('');
-
+      container.innerHTML = filtered.map((c, idx) => {
+        const isOnline = onlineUserIds.has(c.id);
+        return `
+          <button data-contact-id="${escapeHtml(c.id)}" data-contact-name="${escapeHtml(c.username)}" type="button"
+            class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition text-left">
+            <div class="relative shrink-0">
+              <div class="w-10 h-10 rounded-full ${AVATAR_COLORS[idx % AVATAR_COLORS.length]} text-white font-semibold flex items-center justify-center text-sm overflow-hidden">
+                ${c.avatar_url ? `<img src="${escapeHtml(c.avatar_url)}" class="w-full h-full object-cover" alt="" />` : escapeHtml(initials(c.username))}
+              </div>
+              ${isOnline ? '<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-tgPanelDark"></span>' : ''}
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="font-semibold text-sm truncate">${escapeHtml(c.username)}</p>
+              <p class="text-[11.5px] ${isOnline ? 'text-emerald-500' : 'text-slate-400'}">${isOnline ? t('online') : 'Tap to chat'}</p>
+            </div>
+          </button>`;
+      }).join('');
       container.querySelectorAll('[data-contact-id]').forEach(btn => {
         btn.addEventListener('click', () => {
-          const otherId = btn.dataset.contactId;
-          const otherName = btn.dataset.contactName;
-          const dmId = makeDmRoomId(currentUser.id, otherId);
-          ensureRoomExists(dmId, otherName);
+          const dmId = makeDmRoomId(currentUser.id, btn.dataset.contactId);
+          ensureRoomExists(dmId, btn.dataset.contactName);
           document.getElementById('contactsModal').classList.add('hidden');
           selectRoom(dmId, true);
         });
@@ -632,38 +844,25 @@
       if (demo) {
         currentUser = { id: 'demo-user', email: 'demo@meancheylocalchat.local' };
         currentProfileName = 'You';
+        currentAvatarUrl = '';
         contacts = [
-          { id: 'demo-mom', username: 'Mom' },
-          { id: 'demo-alex', username: 'Alex' },
-          { id: 'demo-jordan', username: 'Jordan' }
+          { id: 'demo-mom', username: 'Mom', avatar_url: '' },
+          { id: 'demo-alex', username: 'Alex', avatar_url: '' },
+          { id: 'demo-jordan', username: 'Jordan', avatar_url: '' }
         ];
+        onlineUserIds = new Set(['demo-user', 'demo-alex']);
         messages = [
-          {
-            id: 'd1',
-            chat_room_id: 'family',
-            sender_id: 'demo-mom',
-            sender_name: 'Mom',
-            text: 'Dinner at 7 PM tonight? I am making noodles!',
-            created_at: new Date(Date.now() - 1000 * 60 * 30).toISOString()
-          },
-          {
-            id: 'd2',
-            chat_room_id: 'family',
-            sender_id: 'demo-user',
-            sender_name: 'You',
-            text: 'I will be there! Try tapping the person+ icon to add contacts or the paperclip to share a photo/file.',
-            created_at: new Date(Date.now() - 1000 * 60 * 12).toISOString()
-          }
+          { id: 'd1', chat_room_id: 'family', sender_id: 'demo-mom', sender_name: 'Mom', text: 'Dinner at 7 PM tonight? I am making noodles!', created_at: new Date(Date.now() - 1000 * 60 * 30).toISOString() },
+          { id: 'd2', chat_room_id: 'family', sender_id: 'demo-user', sender_name: 'You', text: 'Sounds great! Try dragging & dropping multiple files right here, recording a voice note, or toggling Khmer (ខ្មែរ).', created_at: new Date(Date.now() - 1000 * 60 * 12).toISOString() }
         ];
       }
 
       document.getElementById('authScreen').classList.add('hidden');
       const shell = document.getElementById('appShell');
-      shell.classList.remove('hidden');
-      shell.classList.add('flex');
+      shell.classList.remove('hidden'); shell.classList.add('flex');
 
       document.getElementById('myDisplayName').textContent = currentProfileName;
-      document.getElementById('myAvatar').textContent = initials(currentProfileName);
+      renderAvatarContent(document.getElementById('myAvatar'), currentProfileName, currentAvatarUrl);
 
       const badge = document.getElementById('connectionBadge');
       if (demo) {
@@ -674,11 +873,13 @@
         badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>Live · Supabase</span>';
       }
 
+      applyLanguage();
       renderRoomList();
       selectRoom(activeRoomId, false);
       if (!demo) {
         loadContacts().then(() => loadMessages());
         subscribeRealtime();
+        subscribePresenceAndTyping();
       }
     }
 
@@ -686,22 +887,16 @@
       if (isDemoMode || !sb) return;
       document.getElementById('syncStatusText').textContent = 'Syncing...';
       try {
-        const { data, error } = await sb
-          .from('messages')
-          .select('*')
-          .order('created_at', { ascending: true })
-          .limit(300);
+        const { data, error } = await sb.from('messages').select('*').order('created_at', { ascending: true }).limit(400);
         if (error) throw error;
         messages = (data || []).filter(m => !isDmRoomForOtherPeople(m.chat_room_id));
         messages.forEach(m => {
-          const suggested = (m.chat_room_id && m.chat_room_id.startsWith('dm_') && currentUser && m.sender_id !== currentUser.id)
-            ? m.sender_name
-            : null;
+          const suggested = (m.chat_room_id && m.chat_room_id.startsWith('dm_') && currentUser && m.sender_id !== currentUser.id) ? m.sender_name : null;
           ensureRoomExists(m.chat_room_id, suggested);
         });
         renderRoomList();
         renderActiveMessages();
-        document.getElementById('syncStatusText').textContent = 'Synced';
+        document.getElementById('syncStatusText').textContent = `${Math.max(1, onlineUserIds.size)} ${t('online')}`;
       } catch (err) {
         document.getElementById('syncStatusText').textContent = 'Sync error';
         showToast('Could not load messages: ' + (err.message || 'Check RLS policies'));
@@ -717,16 +912,88 @@
           const msg = payload.new;
           if (!msg || messages.some(m => m.id === msg.id) || isDmRoomForOtherPeople(msg.chat_room_id)) return;
           messages.push(msg);
-          const suggested = (msg.chat_room_id && msg.chat_room_id.startsWith('dm_') && currentUser && msg.sender_id !== currentUser.id)
-            ? msg.sender_name
-            : null;
+          const suggested = (msg.chat_room_id && msg.chat_room_id.startsWith('dm_') && currentUser && msg.sender_id !== currentUser.id) ? msg.sender_name : null;
           ensureRoomExists(msg.chat_room_id, suggested);
           renderRoomList();
           if (msg.chat_room_id === activeRoomId) renderActiveMessages();
         })
-        .subscribe(status => {
-          if (status === 'SUBSCRIBED') document.getElementById('syncStatusText').textContent = 'Live';
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, payload => {
+          const updated = payload.new;
+          if (!updated) return;
+          const idx = messages.findIndex(m => m.id === updated.id);
+          if (idx !== -1) { messages[idx] = updated; renderRoomList(); if (updated.chat_room_id === activeRoomId) renderActiveMessages(); }
+        })
+        .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, payload => {
+          const oldRow = payload.old;
+          if (!oldRow) return;
+          messages = messages.filter(m => m.id !== oldRow.id);
+          renderRoomList();
+          renderActiveMessages();
+        })
+        .subscribe();
+    }
+
+    function subscribePresenceAndTyping() {
+      if (isDemoMode || !sb || !currentUser) return;
+      if (presenceChannel) sb.removeChannel(presenceChannel);
+      presenceChannel = sb.channel('pulsechat:presence', { config: { presence: { key: currentUser.id } } });
+      presenceChannel
+        .on('presence', { event: 'sync' }, () => {
+          const stateMap = presenceChannel.presenceState();
+          onlineUserIds = new Set(Object.keys(stateMap));
+          document.getElementById('syncStatusText').textContent = `${Math.max(1, onlineUserIds.size)} ${t('online')}`;
+          renderRoomList();
+          renderActiveHeaderSubtitle();
+          renderContactsList();
+        })
+        .on('broadcast', { event: 'typing' }, ({ payload }) => {
+          if (!payload || payload.userId === currentUser.id || payload.roomId !== activeRoomId) return;
+          const existing = typingUsers.get(payload.userId);
+          if (existing) clearTimeout(existing.timer);
+          const timer = setTimeout(() => { typingUsers.delete(payload.userId); renderTypingBar(); }, 2800);
+          typingUsers.set(payload.userId, { name: payload.name || 'Someone', timer });
+          renderTypingBar();
+        })
+        .subscribe(async status => {
+          if (status === 'SUBSCRIBED') {
+            await presenceChannel.track({ username: currentProfileName, online_at: new Date().toISOString() });
+          }
         });
+    }
+
+    function broadcastTyping() {
+      if (isDemoMode || !presenceChannel || !currentUser) return;
+      const now = Date.now();
+      if (now - lastTypingSent < 1800) return;
+      lastTypingSent = now;
+      presenceChannel.send({
+        type: 'broadcast',
+        event: 'typing',
+        payload: { userId: currentUser.id, name: currentProfileName, roomId: activeRoomId }
+      }).catch(() => {});
+    }
+
+    function renderTypingBar() {
+      const bar = document.getElementById('typingBar');
+      if (typingUsers.size === 0) { bar.classList.add('hidden'); return; }
+      const names = Array.from(typingUsers.values()).map(v => v.name);
+      document.getElementById('typingName').textContent = `${names.join(', ')} ${t('typing')}`;
+      bar.classList.remove('hidden');
+    }
+
+    function renderActiveHeaderSubtitle() {
+      const room = rooms.find(r => r.id === activeRoomId);
+      if (!room) return;
+      const el = document.getElementById('activeRoomSubtitle');
+      if (room.type === 'direct') {
+        const partner = getDmPartnerProfile(room.id);
+        const isOnline = partner && onlineUserIds.has(partner.id);
+        el.textContent = isOnline ? `● ${t('online')}` : 'Direct message';
+        el.className = isOnline ? 'text-xs text-emerald-500 font-medium truncate' : 'text-xs text-slate-500 dark:text-slate-400 truncate';
+      } else {
+        el.textContent = isDemoMode ? room.subtitle : `${Math.max(1, onlineUserIds.size)} ${t('online')} · ${room.id}`;
+        el.className = 'text-xs text-slate-500 dark:text-slate-400 truncate';
+      }
     }
 
     function renderRoomList() {
@@ -746,21 +1013,25 @@
         const isActive = room.id === activeRoomId;
         let preview = 'No messages yet';
         if (last) {
-          const label = last.text ? last.text : (last.image_url ? 'Photo' : (last.file_name ? `File: ${last.file_name}` : 'Attachment'));
+          const isVoice = last.file_name && last.file_name.startsWith('voice_note_');
+          const label = last.text ? last.text : (last.image_url ? 'Photo' : (isVoice ? 'Voice note' : (last.file_name ? `File: ${last.file_name}` : 'Attachment')));
           preview = `${last.sender_name}: ${label}`;
         }
         const timeStr = last ? formatTime(last.created_at) : '';
-        const icon = room.id === 'saved'
+        const partner = room.type === 'direct' ? getDmPartnerProfile(room.id) : null;
+        const isPartnerOnline = partner && onlineUserIds.has(partner.id);
+        const avatarInner = room.id === 'saved'
           ? '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17 3H7a2 2 0 00-2 2v16l7-3 7 3V5a2 2 0 00-2-2z"/></svg>'
-          : escapeHtml(initials(room.name));
+          : (partner && partner.avatar_url ? `<img src="${escapeHtml(partner.avatar_url)}" class="w-full h-full object-cover" alt="" />` : escapeHtml(initials(room.name)));
 
         return `
           <button data-room-id="${escapeHtml(room.id)}" type="button"
-            class="w-full flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-left transition ${
-              isActive ? 'bg-tgBlue text-white shadow-sm' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70'
-            }">
-            <div class="w-11 h-11 rounded-full ${isActive ? 'bg-white/25' : room.color} text-white font-semibold flex items-center justify-center shrink-0 text-sm">
-              ${icon}
+            class="w-full flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-left transition ${isActive ? 'bg-tgBlue text-white shadow-sm' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70'}">
+            <div class="relative shrink-0">
+              <div class="w-11 h-11 rounded-full ${isActive ? 'bg-white/25' : room.color} text-white font-semibold flex items-center justify-center text-sm overflow-hidden">
+                ${avatarInner}
+              </div>
+              ${isPartnerOnline ? '<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-white dark:border-tgPanelDark"></span>' : ''}
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-2">
@@ -769,8 +1040,7 @@
               </div>
               <p class="text-[12.5px] truncate mt-0.5 ${isActive ? 'text-white/90' : 'text-slate-500 dark:text-slate-400'}">${escapeHtml(preview)}</p>
             </div>
-          </button>
-        `;
+          </button>`;
       }).join('');
 
       container.querySelectorAll('[data-room-id]').forEach(btn => {
@@ -781,21 +1051,26 @@
     function selectRoom(roomId, openMobile) {
       activeRoomId = roomId;
       replyToMessage = null;
-      updateReplyStrip();
+      editingMessageId = null;
+      typingUsers.clear();
+      renderTypingBar();
+      updateContextStrip();
       renderRoomList();
       renderActiveMessages();
 
       const room = rooms.find(r => r.id === roomId) || rooms[0];
       if (room) {
         const avatar = document.getElementById('activeRoomAvatar');
-        avatar.className = `w-10 h-10 rounded-full ${room.color} flex items-center justify-center text-white font-semibold text-sm shrink-0`;
-        avatar.innerHTML = room.id === 'saved'
-          ? '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17 3H7a2 2 0 00-2 2v16l7-3 7 3V5a2 2 0 00-2-2z"/></svg>'
-          : escapeHtml(initials(room.name));
+        avatar.className = `w-10 h-10 rounded-full ${room.color} flex items-center justify-center text-white font-semibold text-sm shrink-0 overflow-hidden`;
+        const partner = room.type === 'direct' ? getDmPartnerProfile(room.id) : null;
+        if (room.id === 'saved') {
+          avatar.innerHTML = '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17 3H7a2 2 0 00-2 2v16l7-3 7 3V5a2 2 0 00-2-2z"/></svg>';
+        } else {
+          renderAvatarContent(avatar, room.name, partner && partner.avatar_url ? partner.avatar_url : '');
+        }
         document.getElementById('activeRoomTitle').textContent = room.name;
-        document.getElementById('activeRoomSubtitle').textContent = room.type === 'direct' ? 'Direct message' : (isDemoMode ? room.subtitle : `Group room: ${room.id}`);
+        renderActiveHeaderSubtitle();
       }
-
       if (openMobile && window.innerWidth < 768) {
         document.getElementById('sidebar').classList.add('hidden');
         document.getElementById('chatPane').classList.remove('hidden');
@@ -805,17 +1080,20 @@
 
     function renderActiveMessages() {
       const container = document.getElementById('messagesContainer');
-      const roomMsgs = messages.filter(m => m.chat_room_id === activeRoomId);
+      const allRoomMsgs = messages.filter(m => m.chat_room_id === activeRoomId);
+      const q = msgSearchQuery.trim().toLowerCase();
+      const roomMsgs = q ? allRoomMsgs.filter(m => (m.text || '').toLowerCase().includes(q) || (m.sender_name || '').toLowerCase().includes(q) || (m.file_name || '').toLowerCase().includes(q)) : allRoomMsgs;
+
+      document.getElementById('msgSearchCount').textContent = q ? `${roomMsgs.length} found` : '';
 
       if (roomMsgs.length === 0) {
         container.innerHTML = `
           <div class="h-full flex items-center justify-center text-center px-6">
             <div class="bg-white/85 dark:bg-tgPanelDark/85 px-5 py-3.5 rounded-2xl shadow-sm max-w-xs">
-              <p class="font-medium text-sm">No messages here yet</p>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Send a message, photo, or file below!</p>
+              <p class="font-medium text-sm">${q ? 'No matching messages' : t('noMsgs')}</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${q ? 'Try another search word.' : t('noMsgsHint')}</p>
             </div>
-          </div>
-        `;
+          </div>`;
         return;
       }
 
@@ -827,171 +1105,316 @@
           ? 'bg-tgOutLight dark:bg-tgOutDark text-slate-900 dark:text-slate-100 rounded-2xl rounded-br-sm'
           : 'bg-white dark:bg-tgInDark text-slate-900 dark:text-slate-100 rounded-2xl rounded-bl-sm';
 
+        const isAudio = msg.file_url && ((msg.file_name && msg.file_name.startsWith('voice_note_')) || /\.(webm|ogg|mp3|m4a|wav)$/i.test(msg.file_name || ''));
+
         const imageBlock = msg.image_url ? `
           <a href="${escapeHtml(msg.image_url)}" target="_blank" rel="noopener noreferrer" class="block mb-1.5">
             <img src="${escapeHtml(msg.image_url)}" alt="Shared photo" class="rounded-xl max-h-72 w-auto max-w-full object-cover hover:opacity-95 transition" />
-          </a>
-        ` : '';
+          </a>` : '';
 
-        const fileBlock = msg.file_url ? `
+        const audioBlock = isAudio ? `
+          <div class="mb-1.5 flex items-center gap-2 min-w-[210px] max-w-[260px]">
+            <audio controls src="${escapeHtml(msg.file_url)}" class="w-full h-9"></audio>
+          </div>` : '';
+
+        const fileBlock = (msg.file_url && !isAudio) ? `
           <a href="${escapeHtml(msg.file_url)}" target="_blank" rel="noopener noreferrer" download="${escapeHtml(msg.file_name || 'file')}"
             class="mb-1.5 flex items-center gap-2.5 p-2.5 rounded-xl bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 transition max-w-[260px]">
             <div class="w-9 h-9 rounded-lg bg-tgBlue text-white flex items-center justify-center shrink-0">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
-              </svg>
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" /></svg>
             </div>
             <div class="min-w-0 flex-1">
               <p class="text-xs font-semibold truncate">${escapeHtml(msg.file_name || 'Download file')}</p>
-              <p class="text-[10.5px] opacity-70">Tap to download</p>
+              <p class="text-[10.5px] opacity-70">${t('tapDownload')}</p>
             </div>
-          </a>
-        ` : '';
+          </a>` : '';
+
+        const actionsHtml = `
+          <div class="msg-actions flex items-center gap-0.5 bg-white/95 dark:bg-tgPanelDark/95 rounded-full px-1 py-0.5 shadow-sm border border-slate-200/60 dark:border-slate-700/60 shrink-0 mb-1">
+            <button data-action="reply" data-id="${escapeHtml(msg.id)}" type="button" title="Reply" class="p-1 text-slate-500 hover:text-tgBlue rounded-full">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v4M3 10l5-5M3 10l5 5"/></svg>
+            </button>
+            ${isMe && msg.text ? `
+              <button data-action="edit" data-id="${escapeHtml(msg.id)}" type="button" title="Edit" class="p-1 text-slate-500 hover:text-tgBlue rounded-full">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>` : ''}
+            ${isMe ? `
+              <button data-action="delete" data-id="${escapeHtml(msg.id)}" type="button" title="Delete" class="p-1 text-slate-500 hover:text-rose-500 rounded-full">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3M4 7h16"/></svg>
+              </button>` : ''}
+          </div>`;
 
         return `
           <div class="msg-row flex ${alignClass} items-end gap-1.5">
-            ${isMe ? `
-              <div class="msg-actions flex items-center bg-white/90 dark:bg-tgPanelDark/90 rounded-full p-0.5 shadow-sm mb-1">
-                <button data-reply-id="${escapeHtml(msg.id)}" type="button" title="Reply" class="p-1 text-slate-500 hover:text-tgBlue rounded-full">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v4M3 10l5-5M3 10l5 5"/></svg>
-                </button>
-              </div>
-            ` : ''}
+            ${isMe ? actionsHtml : ''}
             <div class="max-w-[82%] sm:max-w-[68%] px-3 py-2 shadow-sm ${bubbleClass} break-words">
               ${!isMe && !activeRoomId.startsWith('dm_') ? `<div class="text-[11.5px] font-semibold text-tgBlue mb-0.5">${escapeHtml(msg.sender_name || 'Member')}</div>` : ''}
               ${quoted ? `
                 <div class="mb-1.5 pl-2.5 border-l-2 border-tgBlue text-[11.5px] bg-black/5 dark:bg-white/5 rounded-r-md py-1 pr-2">
                   <div class="font-semibold text-tgBlue">${escapeHtml(quoted.sender_name)}</div>
                   <div class="truncate text-slate-600 dark:text-slate-300">${escapeHtml(quoted.text || (quoted.image_url ? 'Photo' : quoted.file_name || 'File'))}</div>
-                </div>
-              ` : ''}
+                </div>` : ''}
               ${imageBlock}
+              ${audioBlock}
               ${fileBlock}
               ${msg.text ? `<p class="text-[14.2px] leading-snug whitespace-pre-wrap">${escapeHtml(msg.text)}</p>` : ''}
               <div class="flex items-center justify-end gap-1 mt-1 text-[10.5px] ${isMe ? 'text-emerald-700/70 dark:text-sky-200/75' : 'text-slate-400'}">
+                ${msg.edited ? `<span>${t('edited')}</span>` : ''}
                 <span>${formatTime(msg.created_at)}</span>
                 ${isMe ? '<svg class="w-4 h-3.5 text-tgBlue dark:text-sky-300 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M2 13l4 4L15 8M8 13l4 4 10-9"/></svg>' : ''}
               </div>
             </div>
-            ${!isMe ? `
-              <div class="msg-actions flex items-center bg-white/90 dark:bg-tgPanelDark/90 rounded-full p-0.5 shadow-sm mb-1">
-                <button data-reply-id="${escapeHtml(msg.id)}" type="button" title="Reply" class="p-1 text-slate-500 hover:text-tgBlue rounded-full">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v4M3 10l5-5M3 10l5 5"/></svg>
-                </button>
-              </div>
-            ` : ''}
-          </div>
-        `;
+            ${!isMe ? actionsHtml : ''}
+          </div>`;
       }).join('');
 
-      container.querySelectorAll('[data-reply-id]').forEach(btn => {
+      container.querySelectorAll('[data-action]').forEach(btn => {
         btn.addEventListener('click', () => {
-          replyToMessage = messages.find(m => m.id === btn.dataset.replyId) || null;
-          updateReplyStrip();
-          document.getElementById('messageInput').focus();
+          const { action, id } = btn.dataset;
+          const target = messages.find(m => m.id === id);
+          if (!target) return;
+          if (action === 'reply') {
+            editingMessageId = null; replyToMessage = target; updateContextStrip();
+            document.getElementById('messageInput').focus();
+          } else if (action === 'edit') {
+            replyToMessage = null; editingMessageId = target.id;
+            const input = document.getElementById('messageInput');
+            input.value = target.text || ''; autoResize(input); updateContextStrip(); input.focus();
+          } else if (action === 'delete') {
+            pendingDeleteId = id;
+            document.getElementById('deleteModal').classList.remove('hidden');
+          }
         });
       });
 
       container.scrollTop = container.scrollHeight;
     }
 
-    function updateReplyStrip() {
-      const strip = document.getElementById('replyStrip');
-      if (!replyToMessage) { strip.classList.add('hidden'); return; }
-      document.getElementById('replyStripLabel').textContent = `Reply to ${replyToMessage.sender_name}`;
-      document.getElementById('replyStripText').textContent = replyToMessage.text || (replyToMessage.image_url ? 'Photo' : replyToMessage.file_name || 'Attachment');
+    function updateContextStrip() {
+      const strip = document.getElementById('contextStrip');
+      if (editingMessageId) {
+        const m = messages.find(x => x.id === editingMessageId);
+        if (!m) { strip.classList.add('hidden'); return; }
+        document.getElementById('contextStripLabel').textContent = t('editMsg');
+        document.getElementById('contextStripText').textContent = m.text || '';
+        strip.classList.remove('hidden');
+      } else if (replyToMessage) {
+        document.getElementById('contextStripLabel').textContent = `${t('replyTo')} ${replyToMessage.sender_name}`;
+        document.getElementById('contextStripText').textContent = replyToMessage.text || (replyToMessage.image_url ? 'Photo' : replyToMessage.file_name || 'Attachment');
+        strip.classList.remove('hidden');
+      } else {
+        strip.classList.add('hidden');
+      }
+    }
+
+    // Multiple Files Queue (picker + drag & drop)
+    function queueFiles(fileList) {
+      const arr = Array.from(fileList || []);
+      let skipped = 0;
+      arr.forEach(file => {
+        if (file.size > 15 * 1024 * 1024) { skipped++; return; }
+        const id = 'pf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        const item = { id, rawFile: file, name: file.name, size: file.size, type: file.type, dataUrl: '' };
+        pendingFiles.push(item);
+        const reader = new FileReader();
+        reader.onload = () => { item.dataUrl = reader.result; renderPendingFiles(); };
+        reader.readAsDataURL(file);
+      });
+      if (skipped > 0) showToast(`Skipped ${skipped} file(s) over 15 MB`);
+      renderPendingFiles();
+    }
+
+    function renderPendingFiles() {
+      const strip = document.getElementById('pendingFilesStrip');
+      const list = document.getElementById('pendingFilesList');
+      if (pendingFiles.length === 0) { strip.classList.add('hidden'); return; }
       strip.classList.remove('hidden');
+      document.getElementById('pendingFilesCount').textContent = `${pendingFiles.length} file${pendingFiles.length === 1 ? '' : 's'} ready`;
+      list.innerHTML = pendingFiles.map(f => {
+        const isImg = f.type && f.type.startsWith('image/') && f.dataUrl;
+        return `
+          <div class="relative flex items-center gap-2 p-1.5 pr-7 rounded-xl bg-slate-100 dark:bg-slate-800 shrink-0 max-w-[200px]">
+            ${isImg
+              ? `<img src="${f.dataUrl}" class="w-10 h-10 object-cover rounded-lg shrink-0" alt="" />`
+              : `<div class="w-9 h-9 rounded-lg bg-tgBlue/15 text-tgBlue flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414l-5.414-5.414H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg></div>`}
+            <div class="min-w-0 text-[11px]">
+              <p class="font-medium truncate">${escapeHtml(f.name)}</p>
+              <p class="text-slate-400">${formatBytes(f.size)}</p>
+            </div>
+            <button data-remove-pf="${escapeHtml(f.id)}" type="button" class="absolute top-1 right-1 p-0.5 text-slate-400 hover:text-rose-500 rounded-full">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>`;
+      }).join('');
+      list.querySelectorAll('[data-remove-pf]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pendingFiles = pendingFiles.filter(x => x.id !== btn.dataset.removePf);
+          renderPendingFiles();
+        });
+      });
     }
 
-    function clearPendingFile() {
-      pendingFile = null;
-      document.getElementById('pendingFileStrip').classList.add('hidden');
-      document.getElementById('pendingImgThumb').classList.add('hidden');
-      document.getElementById('pendingImgThumb').src = '';
-      document.getElementById('pendingFileIcon').classList.add('hidden');
-      document.getElementById('fileUploadInput').value = '';
+    async function uploadFileToStorage(fileObj, overrideName) {
+      const name = overrideName || fileObj.name || 'file';
+      const safeName = name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const path = `${currentUser.id}/${Date.now()}_${Math.random().toString(36).slice(2, 5)}_${safeName}`;
+      const { error } = await sb.storage.from(STORAGE_BUCKET).upload(path, fileObj);
+      if (error) throw new Error('Upload failed: ' + error.message);
+      const { data } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+      return { url: data.publicUrl, name };
     }
 
-    function autoResize(el) {
-      el.style.height = 'auto';
-      el.style.height = Math.min(el.scrollHeight, 128) + 'px';
-    }
+    function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 128) + 'px'; }
 
     async function handleSendMessage(e) {
       e.preventDefault();
       const input = document.getElementById('messageInput');
       const text = input.value.trim();
-      if ((!text && !pendingFile) || !currentUser) return;
+      if ((!text && pendingFiles.length === 0) || !currentUser) return;
+
+      // Handle edit mode
+      if (editingMessageId) {
+        const targetId = editingMessageId;
+        editingMessageId = null;
+        input.value = ''; autoResize(input); updateContextStrip();
+        if (isDemoMode || !sb) {
+          const target = messages.find(m => m.id === targetId);
+          if (target) { target.text = text; target.edited = true; }
+          renderRoomList(); renderActiveMessages(); return;
+        }
+        try {
+          const { error } = await sb.from('messages').update({ text, edited: true }).eq('id', targetId);
+          if (error) throw error;
+          const local = messages.find(m => m.id === targetId);
+          if (local) { local.text = text; local.edited = true; }
+          renderRoomList(); renderActiveMessages();
+          showToast('Message updated');
+        } catch (err) { showToast('Edit failed: ' + (err.message || 'Check UPDATE RLS policy')); }
+        return;
+      }
 
       const sendBtn = document.getElementById('sendBtn');
       sendBtn.disabled = true;
-
-      let uploadedImageUrl = null;
-      let uploadedFileUrl = null;
-      let uploadedFileName = null;
+      const filesToSend = pendingFiles.slice();
+      const replyId = replyToMessage ? replyToMessage.id : null;
+      input.value = ''; autoResize(input);
+      pendingFiles = []; renderPendingFiles();
+      document.getElementById('fileUploadInput').value = '';
+      replyToMessage = null; updateContextStrip();
 
       try {
-        if (pendingFile) {
-          const isImg = pendingFile.type && pendingFile.type.startsWith('image/');
-          if (isDemoMode || !sb) {
-            if (isImg) uploadedImageUrl = pendingFile.dataUrl;
-            else {
-              uploadedFileUrl = pendingFile.dataUrl;
-              uploadedFileName = pendingFile.name;
-            }
-          } else {
-            showToast('Uploading ' + pendingFile.name + '...');
-            const safeName = pendingFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-            const path = `${currentUser.id}/${Date.now()}_${safeName}`;
-            const { error: uploadErr } = await sb.storage.from(STORAGE_BUCKET).upload(path, pendingFile.rawFile);
-            if (uploadErr) throw new Error('Storage upload failed: ' + uploadErr.message);
-            const { data: pub } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-            if (isImg) {
-              uploadedImageUrl = pub.publicUrl;
+        if (filesToSend.length === 0) {
+          await insertOneMessage({ text, image_url: null, file_url: null, file_name: null, reply_to_id: replyId });
+        } else {
+          if (!isDemoMode && filesToSend.length > 1) showToast(`Uploading ${filesToSend.length} files...`);
+          for (let i = 0; i < filesToSend.length; i++) {
+            const pf = filesToSend[i];
+            const isImg = pf.type && pf.type.startsWith('image/');
+            const caption = i === 0 ? (text || null) : null;
+            if (isDemoMode || !sb) {
+              await insertOneMessage({
+                text: caption,
+                image_url: isImg ? pf.dataUrl : null,
+                file_url: !isImg ? pf.dataUrl : null,
+                file_name: !isImg ? pf.name : null,
+                reply_to_id: i === 0 ? replyId : null
+              });
             } else {
-              uploadedFileUrl = pub.publicUrl;
-              uploadedFileName = pendingFile.name;
+              const uploaded = await uploadFileToStorage(pf.rawFile, pf.name);
+              await insertOneMessage({
+                text: caption,
+                image_url: isImg ? uploaded.url : null,
+                file_url: !isImg ? uploaded.url : null,
+                file_name: !isImg ? uploaded.name : null,
+                reply_to_id: i === 0 ? replyId : null
+              });
             }
           }
         }
-
-        const payload = {
-          chat_room_id: activeRoomId,
-          sender_id: currentUser.id,
-          sender_name: currentProfileName,
-          text: text || null,
-          image_url: uploadedImageUrl,
-          reply_to_id: replyToMessage ? replyToMessage.id : null
-        };
-        if (uploadedFileUrl) {
-          payload.file_url = uploadedFileUrl;
-          payload.file_name = uploadedFileName;
-        }
-
-        input.value = '';
-        autoResize(input);
-        replyToMessage = null;
-        updateReplyStrip();
-        clearPendingFile();
-
-        if (isDemoMode || !sb) {
-          messages.push({ ...payload, id: 'demo_' + Date.now(), created_at: new Date().toISOString() });
-          renderRoomList();
-          renderActiveMessages();
-          return;
-        }
-
-        const { data, error } = await sb.from('messages').insert(payload).select().single();
-        if (error) throw error;
-        if (data && !messages.some(m => m.id === data.id)) {
-          messages.push(data);
-          renderRoomList();
-          renderActiveMessages();
-        }
       } catch (err) {
-        showToast('Failed to send: ' + (err.message || 'Check Storage bucket & SQL setup'));
-      } finally {
-        sendBtn.disabled = false;
+        showToast('Failed to send: ' + (err.message || 'Check Storage & SQL'));
+      } finally { sendBtn.disabled = false; }
+    }
+
+    async function insertOneMessage(fields) {
+      const payload = {
+        chat_room_id: activeRoomId,
+        sender_id: currentUser.id,
+        sender_name: currentProfileName,
+        ...fields
+      };
+      if (isDemoMode || !sb) {
+        messages.push({ ...payload, id: 'demo_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), created_at: new Date().toISOString() });
+        renderRoomList(); renderActiveMessages(); return;
+      }
+      const { data, error } = await sb.from('messages').insert(payload).select().single();
+      if (error) throw error;
+      if (data && !messages.some(m => m.id === data.id)) {
+        messages.push(data); renderRoomList(); renderActiveMessages();
+      }
+    }
+
+    async function confirmDeleteMessage() {
+      const id = pendingDeleteId;
+      pendingDeleteId = null;
+      document.getElementById('deleteModal').classList.add('hidden');
+      if (!id) return;
+      if (isDemoMode || !sb) {
+        messages = messages.filter(m => m.id !== id);
+        renderRoomList(); renderActiveMessages(); showToast('Message deleted'); return;
+      }
+      try {
+        const { error } = await sb.from('messages').delete().eq('id', id);
+        if (error) throw error;
+        messages = messages.filter(m => m.id !== id);
+        renderRoomList(); renderActiveMessages(); showToast('Message deleted');
+      } catch (err) { showToast('Delete failed: ' + (err.message || 'Check DELETE RLS policy')); }
+    }
+
+    // Voice Note Recording
+    async function startVoiceRecording() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Voice recording is not supported in this browser.');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        discardRecording = false;
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach(tr => tr.stop());
+          clearInterval(recordTimerInterval);
+          document.getElementById('recordingBar').classList.add('hidden');
+          if (discardRecording || audioChunks.length === 0) return;
+
+          const mime = mediaRecorder.mimeType || 'audio/webm';
+          const ext = mime.includes('mp4') ? 'm4a' : (mime.includes('ogg') ? 'ogg' : 'webm');
+          const fileName = `voice_note_${Date.now()}.${ext}`;
+          const blob = new Blob(audioChunks, { type: mime });
+          if (isDemoMode || !sb) {
+            const reader = new FileReader();
+            reader.onload = () => insertOneMessage({ text: null, image_url: null, file_url: reader.result, file_name: fileName, reply_to_id: null });
+            reader.readAsDataURL(blob);
+          } else {
+            try {
+              showToast('Sending voice note...');
+              const uploaded = await uploadFileToStorage(blob, fileName);
+              await insertOneMessage({ text: null, image_url: null, file_url: uploaded.url, file_name: uploaded.name, reply_to_id: null });
+            } catch (err) { showToast('Voice note failed: ' + err.message); }
+          }
+        };
+        mediaRecorder.start();
+        recordSeconds = 0;
+        document.getElementById('recordingTimer').textContent = '0:00';
+        document.getElementById('recordingBar').classList.remove('hidden');
+        recordTimerInterval = setInterval(() => {
+          recordSeconds++;
+          document.getElementById('recordingTimer').textContent = formatDuration(recordSeconds);
+        }, 1000);
+      } catch (err) {
+        showToast('Microphone permission denied.');
       }
     }
 
@@ -1001,124 +1424,168 @@
       picker.querySelectorAll('[data-emoji]').forEach(btn => {
         btn.addEventListener('click', () => {
           const input = document.getElementById('messageInput');
-          input.value += btn.dataset.emoji;
-          autoResize(input);
-          input.focus();
+          input.value += btn.dataset.emoji; autoResize(input); input.focus();
           picker.classList.add('hidden');
         });
       });
     }
 
     function bindEvents() {
+      const toggleLang = () => { lang = lang === 'en' ? 'km' : 'en'; applyLanguage(); };
+      document.getElementById('authLangBtn').addEventListener('click', toggleLang);
+      document.getElementById('langToggleBtn').addEventListener('click', toggleLang);
+
       document.getElementById('tabSignIn').addEventListener('click', () => setAuthMode('signin'));
       document.getElementById('tabSignUp').addEventListener('click', () => setAuthMode('signup'));
       document.getElementById('authForm').addEventListener('submit', handleAuthSubmit);
       document.getElementById('enterDemoBtn').addEventListener('click', () => enterApp(true));
 
-      document.getElementById('themeToggleBtn').addEventListener('click', () => {
-        applyTheme(!document.documentElement.classList.contains('dark'));
-      });
+      document.getElementById('themeToggleBtn').addEventListener('click', () => applyTheme(!document.documentElement.classList.contains('dark')));
 
       document.getElementById('signOutBtn').addEventListener('click', async () => {
         if (sb && !isDemoMode) {
           if (realtimeChannel) sb.removeChannel(realtimeChannel);
+          if (presenceChannel) sb.removeChannel(presenceChannel);
           await sb.auth.signOut();
         }
-        currentUser = null;
-        messages = [];
+        currentUser = null; messages = [];
         document.getElementById('appShell').classList.add('hidden');
         document.getElementById('appShell').classList.remove('flex');
         document.getElementById('authScreen').classList.remove('hidden');
       });
 
-      document.getElementById('chatSearchInput').addEventListener('input', e => {
-        roomSearchQuery = e.target.value;
-        renderRoomList();
-      });
-
+      document.getElementById('chatSearchInput').addEventListener('input', e => { roomSearchQuery = e.target.value; renderRoomList(); });
       document.getElementById('backToListBtn').addEventListener('click', () => {
         document.getElementById('chatPane').classList.add('hidden');
         document.getElementById('chatPane').classList.remove('flex');
         document.getElementById('sidebar').classList.remove('hidden');
       });
 
-      document.getElementById('refreshMessagesBtn').addEventListener('click', () => {
-        if (isDemoMode) showToast('Demo mode active');
-        else loadMessages();
+      // In-chat message search
+      document.getElementById('toggleMsgSearchBtn').addEventListener('click', () => {
+        const bar = document.getElementById('msgSearchBar');
+        bar.classList.toggle('hidden');
+        if (!bar.classList.contains('hidden')) document.getElementById('msgSearchInput').focus();
+        else { msgSearchQuery = ''; document.getElementById('msgSearchInput').value = ''; renderActiveMessages(); }
+      });
+      document.getElementById('closeMsgSearchBtn').addEventListener('click', () => {
+        document.getElementById('msgSearchBar').classList.add('hidden');
+        msgSearchQuery = ''; document.getElementById('msgSearchInput').value = ''; renderActiveMessages();
+      });
+      document.getElementById('msgSearchInput').addEventListener('input', e => { msgSearchQuery = e.target.value; renderActiveMessages(); });
+
+      document.getElementById('refreshMessagesBtn').addEventListener('click', () => { if (isDemoMode) showToast('Demo mode active'); else loadMessages(); });
+      document.getElementById('cancelContextBtn').addEventListener('click', () => { replyToMessage = null; editingMessageId = null; updateContextStrip(); });
+
+      // Multi-file picker & clear all
+      document.getElementById('fileUploadInput').addEventListener('change', e => queueFiles(e.target.files));
+      document.getElementById('clearAllFilesBtn').addEventListener('click', () => {
+        pendingFiles = []; renderPendingFiles(); document.getElementById('fileUploadInput').value = '';
       });
 
-      document.getElementById('cancelReplyBtn').addEventListener('click', () => {
-        replyToMessage = null;
-        updateReplyStrip();
+      // Drag and drop on chatPane
+      const chatPane = document.getElementById('chatPane');
+      const dropOverlay = document.getElementById('dropOverlay');
+      chatPane.addEventListener('dragenter', e => {
+        if (!e.dataTransfer || !e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault(); dragCounter++; dropOverlay.classList.remove('hidden');
       });
-
-      // File attachment handler
-      document.getElementById('fileUploadInput').addEventListener('change', e => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        if (file.size > 15 * 1024 * 1024) {
-          showToast('File must be under 15 MB');
-          e.target.value = '';
-          return;
+      chatPane.addEventListener('dragover', e => {
+        if (!e.dataTransfer || !e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+      });
+      chatPane.addEventListener('dragleave', e => {
+        e.preventDefault(); dragCounter = Math.max(0, dragCounter - 1);
+        if (dragCounter === 0) dropOverlay.classList.add('hidden');
+      });
+      chatPane.addEventListener('drop', e => {
+        e.preventDefault(); dragCounter = 0; dropOverlay.classList.add('hidden');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          queueFiles(e.dataTransfer.files);
         }
-        const strip = document.getElementById('pendingFileStrip');
-        const thumb = document.getElementById('pendingImgThumb');
-        const icon = document.getElementById('pendingFileIcon');
-        document.getElementById('pendingFileName').textContent = file.name;
-        document.getElementById('pendingFileSize').textContent = formatBytes(file.size);
-
-        const reader = new FileReader();
-        reader.onload = () => {
-          pendingFile = { rawFile: file, name: file.name, size: file.size, type: file.type, dataUrl: reader.result };
-          if (file.type && file.type.startsWith('image/')) {
-            thumb.src = reader.result;
-            thumb.classList.remove('hidden');
-            icon.classList.add('hidden');
-          } else {
-            thumb.classList.add('hidden');
-            icon.classList.remove('hidden');
-          }
-          strip.classList.remove('hidden');
-        };
-        reader.readAsDataURL(file);
       });
-      document.getElementById('removePendingFileBtn').addEventListener('click', clearPendingFile);
+
+      // Voice recording buttons
+      document.getElementById('voiceBtn').addEventListener('click', startVoiceRecording);
+      document.getElementById('cancelRecordingBtn').addEventListener('click', () => {
+        discardRecording = true;
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      });
+      document.getElementById('stopSendRecordingBtn').addEventListener('click', () => {
+        discardRecording = false;
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      });
 
       // Composer
       const msgInput = document.getElementById('messageInput');
-      msgInput.addEventListener('input', () => autoResize(msgInput));
+      msgInput.addEventListener('input', () => { autoResize(msgInput); broadcastTyping(); });
       msgInput.addEventListener('keydown', e => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-          e.preventDefault();
-          document.getElementById('messageForm').requestSubmit();
-        }
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('messageForm').requestSubmit(); }
       });
       document.getElementById('messageForm').addEventListener('submit', handleSendMessage);
 
       // Emoji picker
-      document.getElementById('emojiBtn').addEventListener('click', e => {
-        e.stopPropagation();
-        document.getElementById('emojiPicker').classList.toggle('hidden');
-      });
+      document.getElementById('emojiBtn').addEventListener('click', e => { e.stopPropagation(); document.getElementById('emojiPicker').classList.toggle('hidden'); });
       document.addEventListener('click', e => {
         const picker = document.getElementById('emojiPicker');
-        if (!picker.contains(e.target) && e.target.id !== 'emojiBtn') {
-          picker.classList.add('hidden');
-        }
+        if (!picker.contains(e.target) && e.target.id !== 'emojiBtn') picker.classList.add('hidden');
+      });
+
+      // Profile modal
+      const profileModal = document.getElementById('profileModal');
+      document.getElementById('profileBtn').addEventListener('click', () => {
+        pendingAvatarFile = null;
+        document.getElementById('profileNameInput').value = currentProfileName;
+        renderAvatarContent(document.getElementById('profileAvatarPreview'), currentProfileName, currentAvatarUrl);
+        profileModal.classList.remove('hidden');
+      });
+      document.getElementById('closeProfileBtn').addEventListener('click', () => profileModal.classList.add('hidden'));
+      document.getElementById('cancelProfileBtn').addEventListener('click', () => profileModal.classList.add('hidden'));
+      document.getElementById('avatarUploadInput').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        pendingAvatarFile = file;
+        const r = new FileReader();
+        r.onload = () => renderAvatarContent(document.getElementById('profileAvatarPreview'), currentProfileName, r.result);
+        r.readAsDataURL(file);
+      });
+      document.getElementById('profileForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const newName = document.getElementById('profileNameInput').value.trim();
+        if (!newName) return;
+        const saveBtn = document.getElementById('saveProfileBtn');
+        saveBtn.disabled = true;
+        try {
+          let newAvatar = currentAvatarUrl;
+          if (pendingAvatarFile) {
+            if (isDemoMode || !sb) {
+              newAvatar = document.querySelector('#profileAvatarPreview img')?.src || '';
+            } else {
+              const up = await uploadFileToStorage(pendingAvatarFile, 'avatar_' + pendingAvatarFile.name);
+              newAvatar = up.url;
+            }
+          }
+          if (!isDemoMode && sb) {
+            const { error } = await sb.from('profiles').upsert({ id: currentUser.id, username: newName, avatar_url: newAvatar });
+            if (error) throw error;
+          }
+          currentProfileName = newName;
+          currentAvatarUrl = newAvatar;
+          document.getElementById('myDisplayName').textContent = newName;
+          renderAvatarContent(document.getElementById('myAvatar'), newName, newAvatar);
+          profileModal.classList.add('hidden');
+          showToast('Profile saved');
+        } catch (err) {
+          showToast('Could not save profile: ' + err.message);
+        } finally { saveBtn.disabled = false; }
       });
 
       // Contacts modal
       const contactsModal = document.getElementById('contactsModal');
-      document.getElementById('contactsBtn').addEventListener('click', () => {
-        contactsModal.classList.remove('hidden');
-        loadContacts();
-      });
+      document.getElementById('contactsBtn').addEventListener('click', () => { contactsModal.classList.remove('hidden'); loadContacts(); });
       document.getElementById('closeContactsBtn').addEventListener('click', () => contactsModal.classList.add('hidden'));
       document.getElementById('refreshContactsBtn').addEventListener('click', loadContacts);
-      document.getElementById('contactSearchInput').addEventListener('input', e => {
-        contactSearchQuery = e.target.value;
-        renderContactsList();
-      });
+      document.getElementById('contactSearchInput').addEventListener('input', e => { contactSearchQuery = e.target.value; renderContactsList(); });
 
       // New room modal
       const modal = document.getElementById('newRoomModal');
@@ -1135,12 +1602,21 @@
         modal.classList.add('hidden');
         selectRoom(id, true);
       });
+
+      // Delete modal
+      document.getElementById('cancelDeleteBtn').addEventListener('click', () => { pendingDeleteId = null; document.getElementById('deleteModal').classList.add('hidden'); });
+      document.getElementById('confirmDeleteBtn').addEventListener('click', confirmDeleteMessage);
     }
 
     // Boot
     let savedDark = false;
-    try { savedDark = localStorage.getItem(STORAGE_THEME_KEY) === '1'; } catch (e) {}
+    try {
+      savedDark = localStorage.getItem(STORAGE_THEME_KEY) === '1';
+      const savedLang = localStorage.getItem(STORAGE_LANG_KEY);
+      if (savedLang === 'en' || savedLang === 'km') lang = savedLang;
+    } catch (e) {}
     applyTheme(savedDark);
+    applyLanguage();
     initEmojiPicker();
     bindEvents();
 
@@ -1150,7 +1626,7 @@
         const { data } = await sb.auth.getSession();
         if (data && data.session && data.session.user) {
           currentUser = data.session.user;
-          await loadProfileName();
+          await loadMyProfile();
           enterApp(false);
         }
       } catch (e) {}
