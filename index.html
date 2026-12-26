@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meanchey Local Chat — Live Supabase Messenger</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            tgBlue: '#2AABEE',
+            tgBlueDark: '#229ED9',
+            tgOutLight: '#EFFDDE',
+            tgOutDark: '#2B5278',
+            tgInDark: '#182533',
+            tgPanelDark: '#17212B',
+            tgSidebarDark: '#0E1621',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+    .chat-wallpaper-light {
+      background-color: #dbe7d6;
+      background-image:
+        radial-gradient(circle at 20% 25%, rgba(42, 171, 238, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 80% 70%, rgba(114, 198, 121, 0.18) 0%, transparent 45%),
+        radial-gradient(rgba(45, 75, 55, 0.08) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 22px 22px;
+    }
+    .dark .chat-wallpaper-light {
+      background-color: #0E1621;
+      background-image:
+        radial-gradient(circle at 18% 20%, rgba(42, 171, 238, 0.10) 0%, transparent 45%),
+        radial-gradient(circle at 82% 75%, rgba(56, 189, 248, 0.06) 0%, transparent 45%),
+        radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 22px 22px;
+    }
+    .scroll-area::-webkit-scrollbar { width: 5px; height: 5px; }
+    .scroll-area::-webkit-scrollbar-track { background: transparent; }
+    .scroll-area::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }
+    .msg-row:hover .msg-actions { opacity: 1; pointer-events: auto; }
+    .msg-actions { opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-tgSidebarDark dark:text-slate-100 h-screen w-screen overflow-hidden">
+
+  <!-- AUTH SCREEN -->
+  <div id="authScreen" class="h-full w-full flex items-center justify-center p-4 chat-wallpaper-light">
+    <div class="w-full max-w-md bg-white dark:bg-tgPanelDark rounded-3xl shadow-2xl border border-slate-200/80 dark:border-slate-700/70 p-6 sm:p-8">
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-tgBlue to-sky-600 text-white flex items-center justify-center shadow-md mb-3">
+          <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+          </svg>
+        </div>
+        <h1 class="text-xl font-bold tracking-tight">Meanchey Local Chat</h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Sign in to sync messages across your PC and phone.</p>
+      </div>
+
+      <!-- Sign In / Sign Up Tabs -->
+      <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 mb-5 text-xs font-semibold">
+        <button id="tabSignIn" type="button" class="py-2 rounded-lg bg-white dark:bg-tgPanelDark text-slate-900 dark:text-white shadow-sm transition">Sign In</button>
+        <button id="tabSignUp" type="button" class="py-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">Create Account</button>
+      </div>
+
+      <form id="authForm" class="space-y-3.5">
+        <div id="usernameField" class="hidden">
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Display Name</label>
+          <input id="authUsername" type="text" placeholder="e.g. Alex" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-tgBlue/50" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Email</label>
+          <input id="authEmail" type="email" required placeholder="you@example.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-tgBlue/50" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Password</label>
+          <input id="authPassword" type="password" required minlength="6" placeholder="At least 6 characters" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-tgBlue/50" />
+        </div>
+
+        <p id="authError" class="hidden text-xs text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 rounded-xl"></p>
+        <p id="authSuccess" class="hidden text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 rounded-xl"></p>
+
+        <button id="authSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-tgBlue hover:bg-tgBlueDark text-white font-semibold text-sm shadow-sm transition">
+          Sign In
+        </button>
+      </form>
+
+      <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 text-center">
+        <button id="enterDemoBtn" type="button" class="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-tgBlue transition">
+          Continue in offline demo mode
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="appShell" class="hidden h-full w-full overflow-hidden">
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="flex flex-col w-full md:w-[340px] lg:w-[360px] shrink-0 bg-white dark:bg-tgPanelDark border-r border-slate-200 dark:border-slate-800/80 h-full z-20">
+      <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/70">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="myAvatar" class="w-9 h-9 rounded-full bg-gradient-to-br from-tgBlue to-sky-600 text-white font-semibold flex items-center justify-center shrink-0 text-sm">
+            U
+          </div>
+          <div class="min-w-0">
+            <h2 id="myDisplayName" class="font-semibold text-[15px] leading-tight truncate">Meanchey Local Chat</h2>
+            <div id="connectionBadge" class="flex items-center gap-1.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <span>Live · Supabase</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="newRoomBtn" type="button" title="New chat room" class="p-2 rounded-full text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+          </button>
+          <button id="themeToggleBtn" type="button" title="Toggle dark mode" class="p-2 rounded-full text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition">
+            <svg id="moonIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z" />
+            </svg>
+            <svg id="sunIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="4" />
+              <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+            </svg>
+          </button>
+          <button id="signOutBtn" type="button" title="Sign out" class="p-2 rounded-full text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:text-slate-400 dark:hover:text-rose-400 dark:hover:bg-slate-800 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search Rooms -->
+      <div class="px-3 py-2">
+        <div class="relative flex items-center">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7" />
+            <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
+          </svg>
+          <input id="chatSearchInput" type="text" placeholder="Search rooms..." class="w-full pl-9 pr-3 py-2 text-sm rounded-full bg-slate-100 dark:bg-slate-800/90 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-tgBlue/50" />
+        </div>
+      </div>
+
+      <!-- Room List -->
+      <div id="roomList" class="flex-1 overflow-y-auto scroll-area px-1.5 pb-2 space-y-0.5"></div>
+
+      <div class="px-3.5 py-2.5 border-t border-slate-100 dark:border-slate-800/70 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between bg-slate-50/70 dark:bg-slate-900/40">
+        <span id="roomCountLabel">3 rooms</span>
+        <span id="syncStatusText">Synced</span>
+      </div>
+    </aside>
+
+    <!-- CHAT PANE -->
+    <main id="chatPane" class="hidden md:flex flex-col flex-1 h-full min-w-0 relative chat-wallpaper-light">
+      <header class="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 bg-white/95 dark:bg-tgPanelDark/95 backdrop-blur-sm border-b border-slate-200/80 dark:border-slate-800/80 z-10">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="backToListBtn" type="button" class="md:hidden p-1.5 -ml-1 rounded-full text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <div id="activeRoomAvatar" class="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold text-sm shrink-0"></div>
+          <div class="min-w-0">
+            <h2 id="activeRoomTitle" class="font-semibold text-[15px] leading-tight truncate"></h2>
+            <p id="activeRoomSubtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate"></p>
+          </div>
+        </div>
+        <button id="refreshMessagesBtn" type="button" title="Refresh messages" class="p-2 rounded-full text-slate-500 hover:text-tgBlue hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+      </header>
+
+      <!-- Messages -->
+      <div id="messagesContainer" class="flex-1 overflow-y-auto scroll-area px-3 sm:px-6 lg:px-14 py-4 space-y-2"></div>
+
+      <!-- Reply Preview -->
+      <div id="replyStrip" class="hidden mx-3 sm:mx-6 lg:mx-14 mb-1.5 px-3 py-2 rounded-xl bg-white/95 dark:bg-tgPanelDark/95 border-l-4 border-tgBlue shadow-sm flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div id="replyStripLabel" class="text-[11px] font-semibold text-tgBlue"></div>
+          <div id="replyStripText" class="text-xs text-slate-600 dark:text-slate-300 truncate"></div>
+        </div>
+        <button id="cancelReplyBtn" type="button" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-full">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <!-- Composer -->
+      <div class="px-3 sm:px-6 lg:px-14 pb-3 pt-1 relative">
+        <div id="emojiPicker" class="hidden absolute bottom-16 left-3 sm:left-6 lg:left-14 bg-white dark:bg-tgPanelDark border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-2.5 w-64 grid grid-cols-7 gap-1 z-30"></div>
+
+        <form id="messageForm" class="flex items-end gap-2 bg-white dark:bg-tgPanelDark rounded-2xl shadow-md px-2 py-1.5 border border-slate-200/70 dark:border-slate-700/60">
+          <button id="emojiBtn" type="button" title="Insert emoji" class="p-2 text-slate-500 hover:text-tgBlue dark:text-slate-400 rounded-full transition shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path stroke-linecap="round" d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2" />
+              <circle cx="9" cy="10" r="1" fill="currentColor" stroke="none" />
+              <circle cx="15" cy="10" r="1" fill="currentColor" stroke="none" />
+            </svg>
+          </button>
+
+          <textarea id="messageInput" rows="1" placeholder="Write a message..." class="flex-1 resize-none max-h-32 py-2 px-1 text-[14.5px] bg-transparent text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none leading-snug"></textarea>
+
+          <button id="sendBtn" type="submit" title="Send message" class="p-2.5 rounded-full bg-tgBlue hover:bg-tgBlueDark text-white shadow-sm transition shrink-0 active:scale-95">
+            <svg class="w-5 h-5 translate-x-px" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+            </svg>
+          </button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <!-- NEW ROOM MODAL -->
+  <div id="newRoomModal" class="hidden fixed inset-0 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4 z-50">
+    <div class="bg-white dark:bg-tgPanelDark rounded-2xl shadow-2xl w-full max-w-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="font-semibold text-base">Join or Create Room</h3>
+        <button id="closeNewRoomBtn" type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form id="newRoomForm" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Room name</label>
+          <input id="newRoomName" type="text" required placeholder="e.g. Friends, Weekend Trip" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-tgBlue/50" />
+          <p class="text-[11px] text-slate-400 mt-1.5">Anyone who enters the same room name shares this live chat.</p>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button id="cancelNewRoomBtn" type="button" class="px-4 py-2 text-sm rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+          <button type="submit" class="px-4 py-2 text-sm font-medium rounded-xl bg-tgBlue hover:bg-tgBlueDark text-white">Open Room</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50"></div>
+
+  <script>
+    // =========================================================================
+    // SUPABASE CONFIG — Only use your Project URL and PUBLIC Publishable key!
+    // NEVER put a Secret key (sb_secret_... / service_role) in this file.
+    // =========================================================================
+    const SUPABASE_URL = 'https://ihdsjzycxgpjdrojazxq.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_3MRTj-eLmdibw0K2l5ta-Q_yuKYVMf0';
+
+    const DEFAULT_ROOMS = [
+      { id: 'family', name: 'Family Group', color: 'bg-emerald-500', subtitle: 'Shared family room' },
+      { id: 'saved', name: 'Saved Messages', color: 'bg-tgBlue', subtitle: 'Your personal notes' },
+      { id: 'general', name: 'General', color: 'bg-violet-500', subtitle: 'Friends & hangouts' },
+    ];
+    const AVATAR_COLORS = ['bg-sky-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500', 'bg-teal-500'];
+    const EMOJIS = ['😀','😂','🥰','😎','🥳','🤔','😮','🙏','👍','❤️','🔥','🎉','✨','💯','🙌','🤝','😅','😭','🤩','🍕','☕','🚀','📸','🎵','💬','✅','⭐','🌙'];
+
+    const STORAGE_ROOMS_KEY = 'pulsechat_rooms_v2';
+    const STORAGE_THEME_KEY = 'pulsechat_dark_v2';
+
+    let sb = null;
+    let isDemoMode = false;
+    let authMode = 'signin';
+    let currentUser = null;
+    let currentProfileName = 'You';
+    let rooms = loadRooms();
+    let activeRoomId = 'family';
+    let messages = [];
+    let replyToMessage = null;
+    let realtimeChannel = null;
+    let roomSearchQuery = '';
+    let toastTimer = null;
+
+    // Initialize Supabase client safely
+    try {
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+      }
+    } catch (err) {
+      sb = null;
+    }
+
+    function loadRooms() {
+      try {
+        const raw = localStorage.getItem(STORAGE_ROOMS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return DEFAULT_ROOMS.slice();
+    }
+
+    function saveRooms() {
+      try { localStorage.setItem(STORAGE_ROOMS_KEY, JSON.stringify(rooms)); } catch (e) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function initials(name) {
+      return String(name || '?').split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+    }
+
+    function formatTime(isoOrMs) {
+      const d = new Date(isoOrMs);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function applyTheme(dark) {
+      const root = document.documentElement;
+      const moon = document.getElementById('moonIcon');
+      const sun = document.getElementById('sunIcon');
+      if (dark) {
+        root.classList.add('dark');
+        moon.classList.add('hidden');
+        sun.classList.remove('hidden');
+      } else {
+        root.classList.remove('dark');
+        moon.classList.remove('hidden');
+        sun.classList.add('hidden');
+      }
+      try { localStorage.setItem(STORAGE_THEME_KEY, dark ? '1' : '0'); } catch (e) {}
+    }
+
+    // Auth UI switch
+    function setAuthMode(mode) {
+      authMode = mode;
+      const signInTab = document.getElementById('tabSignIn');
+      const signUpTab = document.getElementById('tabSignUp');
+      const usernameField = document.getElementById('usernameField');
+      const submitBtn = document.getElementById('authSubmitBtn');
+      const activeCls = 'py-2 rounded-lg bg-white dark:bg-tgPanelDark text-slate-900 dark:text-white shadow-sm transition';
+      const idleCls = 'py-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+      document.getElementById('authError').classList.add('hidden');
+      document.getElementById('authSuccess').classList.add('hidden');
+
+      if (mode === 'signup') {
+        signUpTab.className = activeCls;
+        signInTab.className = idleCls;
+        usernameField.classList.remove('hidden');
+        submitBtn.textContent = 'Create Account';
+      } else {
+        signInTab.className = activeCls;
+        signUpTab.className = idleCls;
+        usernameField.classList.add('hidden');
+        submitBtn.textContent = 'Sign In';
+      }
+    }
+
+    function showAuthError(msg) {
+      const el = document.getElementById('authError');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      document.getElementById('authSuccess').classList.add('hidden');
+    }
+
+    function showAuthSuccess(msg) {
+      const el = document.getElementById('authSuccess');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      document.getElementById('authError').classList.add('hidden');
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      if (!sb) {
+        showAuthError('Supabase library could not load in this browser preview. Open this file after deploying or use demo mode.');
+        return;
+      }
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const username = document.getElementById('authUsername').value.trim() || email.split('@')[0];
+      const submitBtn = document.getElementById('authSubmitBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Please wait...';
+
+      try {
+        if (authMode === 'signup') {
+          const { data, error } = await sb.auth.signUp({ email, password });
+          if (error) throw error;
+          if (data.user && data.session) {
+            await sb.from('profiles').upsert({ id: data.user.id, username });
+            currentUser = data.user;
+            currentProfileName = username;
+            enterApp(false);
+          } else {
+            showAuthSuccess('Account created! Check your email to confirm, or turn off "Confirm email" in Supabase Auth settings.');
+          }
+        } else {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          currentUser = data.user;
+          await loadProfileName();
+          enterApp(false);
+        }
+      } catch (err) {
+        showAuthError(err.message || 'Authentication failed. Try again.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = authMode === 'signup' ? 'Create Account' : 'Sign In';
+      }
+    }
+
+    async function loadProfileName() {
+      if (!sb || !currentUser) return;
+      try {
+        const { data } = await sb.from('profiles').select('username').eq('id', currentUser.id).single();
+        if (data && data.username) {
+          currentProfileName = data.username;
+        } else {
+          currentProfileName = (currentUser.email || 'You').split('@')[0];
+        }
+      } catch (e) {
+        currentProfileName = (currentUser.email || 'You').split('@')[0];
+      }
+    }
+
+    function enterApp(demo) {
+      isDemoMode = demo;
+      if (demo) {
+        currentUser = { id: 'demo-user', email: 'demo@meancheylocalchat.local' };
+        currentProfileName = 'You';
+        messages = [
+          {
+            id: 'd1',
+            chat_room_id: 'family',
+            sender_id: 'mom',
+            sender_name: 'Mom',
+            text: 'Dinner at 7 PM tonight? I am making noodles!',
+            created_at: new Date(Date.now() - 1000 * 60 * 30).toISOString()
+          },
+          {
+            id: 'd2',
+            chat_room_id: 'family',
+            sender_id: 'demo-user',
+            sender_name: 'You',
+            text: 'I will be there! (Offline demo mode — download this file & host it to chat live via Supabase.)',
+            created_at: new Date(Date.now() - 1000 * 60 * 12).toISOString()
+          },
+          {
+            id: 'd3',
+            chat_room_id: 'saved',
+            sender_id: 'demo-user',
+            sender_name: 'You',
+            text: 'Your Saved Messages room syncs privately to your Supabase database once signed in.',
+            created_at: new Date(Date.now() - 1000 * 60 * 90).toISOString()
+          }
+        ];
+      }
+
+      document.getElementById('authScreen').classList.add('hidden');
+      const shell = document.getElementById('appShell');
+      shell.classList.remove('hidden');
+      shell.classList.add('flex');
+
+      document.getElementById('myDisplayName').textContent = currentProfileName;
+      document.getElementById('myAvatar').textContent = initials(currentProfileName);
+
+      const badge = document.getElementById('connectionBadge');
+      if (demo) {
+        badge.className = 'flex items-center gap-1.5 text-[11px] font-medium text-amber-600 dark:text-amber-400';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>Offline Demo</span>';
+      } else {
+        badge.className = 'flex items-center gap-1.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>Live · Supabase</span>';
+      }
+
+      renderRoomList();
+      selectRoom(activeRoomId, false);
+      if (!demo) {
+        loadMessages();
+        subscribeRealtime();
+      }
+    }
+
+    async function loadMessages() {
+      if (isDemoMode || !sb) return;
+      document.getElementById('syncStatusText').textContent = 'Syncing...';
+      try {
+        const { data, error } = await sb
+          .from('messages')
+          .select('*')
+          .order('created_at', { ascending: true })
+          .limit(300);
+        if (error) throw error;
+        messages = data || [];
+        // Auto-discover rooms created by friends
+        messages.forEach(m => {
+          if (m.chat_room_id && !rooms.find(r => r.id === m.chat_room_id)) {
+            rooms.push({
+              id: m.chat_room_id,
+              name: m.chat_room_id.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+              color: AVATAR_COLORS[rooms.length % AVATAR_COLORS.length],
+              subtitle: 'Shared room'
+            });
+          }
+        });
+        saveRooms();
+        renderRoomList();
+        renderActiveMessages();
+        document.getElementById('syncStatusText').textContent = 'Synced';
+      } catch (err) {
+        document.getElementById('syncStatusText').textContent = 'Sync error';
+        showToast('Could not load messages: ' + (err.message || 'Check RLS policies'));
+      }
+    }
+
+    function subscribeRealtime() {
+      if (isDemoMode || !sb) return;
+      if (realtimeChannel) {
+        sb.removeChannel(realtimeChannel);
+      }
+      realtimeChannel = sb
+        .channel('public:messages')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
+          const msg = payload.new;
+          if (!msg || messages.some(m => m.id === msg.id)) return;
+          messages.push(msg);
+          if (msg.chat_room_id && !rooms.find(r => r.id === msg.chat_room_id)) {
+            rooms.push({
+              id: msg.chat_room_id,
+              name: msg.chat_room_id.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+              color: AVATAR_COLORS[rooms.length % AVATAR_COLORS.length],
+              subtitle: 'Shared room'
+            });
+            saveRooms();
+          }
+          renderRoomList();
+          if (msg.chat_room_id === activeRoomId) {
+            renderActiveMessages();
+          }
+        })
+        .subscribe(status => {
+          if (status === 'SUBSCRIBED') {
+            document.getElementById('syncStatusText').textContent = 'Live';
+          }
+        });
+    }
+
+    function renderRoomList() {
+      const container = document.getElementById('roomList');
+      const q = roomSearchQuery.trim().toLowerCase();
+      const filtered = rooms.filter(r => r.name.toLowerCase().includes(q));
+      document.getElementById('roomCountLabel').textContent = `${rooms.length} room${rooms.length === 1 ? '' : 's'}`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">No rooms found</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(room => {
+        const roomMsgs = messages.filter(m => m.chat_room_id === room.id);
+        const last = roomMsgs[roomMsgs.length - 1];
+        const isActive = room.id === activeRoomId;
+        const preview = last ? `${last.sender_name}: ${last.text || ''}` : 'No messages yet';
+        const timeStr = last ? formatTime(last.created_at) : '';
+        const icon = room.id === 'saved'
+          ? '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17 3H7a2 2 0 00-2 2v16l7-3 7 3V5a2 2 0 00-2-2z"/></svg>'
+          : escapeHtml(initials(room.name));
+
+        return `
+          <button data-room-id="${escapeHtml(room.id)}" type="button"
+            class="w-full flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-left transition ${
+              isActive ? 'bg-tgBlue text-white shadow-sm' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70'
+            }">
+            <div class="w-11 h-11 rounded-full ${isActive ? 'bg-white/25' : room.color} text-white font-semibold flex items-center justify-center shrink-0 text-sm">
+              ${icon}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold text-[14px] truncate">${escapeHtml(room.name)}</span>
+                <span class="text-[11px] shrink-0 ${isActive ? 'text-white/80' : 'text-slate-400'}">${escapeHtml(timeStr)}</span>
+              </div>
+              <p class="text-[12.5px] truncate mt-0.5 ${isActive ? 'text-white/90' : 'text-slate-500 dark:text-slate-400'}">${escapeHtml(preview)}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-room-id]').forEach(btn => {
+        btn.addEventListener('click', () => selectRoom(btn.dataset.roomId, true));
+      });
+    }
+
+    function selectRoom(roomId, openMobile) {
+      activeRoomId = roomId;
+      replyToMessage = null;
+      updateReplyStrip();
+      renderRoomList();
+      renderActiveMessages();
+
+      const room = rooms.find(r => r.id === roomId) || rooms[0];
+      if (room) {
+        const avatar = document.getElementById('activeRoomAvatar');
+        avatar.className = `w-10 h-10 rounded-full ${room.color} flex items-center justify-center text-white font-semibold text-sm shrink-0`;
+        avatar.innerHTML = room.id === 'saved'
+          ? '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17 3H7a2 2 0 00-2 2v16l7-3 7 3V5a2 2 0 00-2-2z"/></svg>'
+          : escapeHtml(initials(room.name));
+        document.getElementById('activeRoomTitle').textContent = room.name;
+        document.getElementById('activeRoomSubtitle').textContent = isDemoMode ? room.subtitle : `Room ID: ${room.id}`;
+      }
+
+      if (openMobile && window.innerWidth < 768) {
+        document.getElementById('sidebar').classList.add('hidden');
+        document.getElementById('chatPane').classList.remove('hidden');
+        document.getElementById('chatPane').classList.add('flex');
+      }
+    }
+
+    function renderActiveMessages() {
+      const container = document.getElementById('messagesContainer');
+      const roomMsgs = messages.filter(m => m.chat_room_id === activeRoomId);
+
+      if (roomMsgs.length === 0) {
+        container.innerHTML = `
+          <div class="h-full flex items-center justify-center text-center px-6">
+            <div class="bg-white/85 dark:bg-tgPanelDark/85 px-5 py-3.5 rounded-2xl shadow-sm max-w-xs">
+              <p class="font-medium text-sm">No messages here yet</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Send the first message below!</p>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = roomMsgs.map(msg => {
+        const isMe = currentUser && msg.sender_id === currentUser.id;
+        const quoted = msg.reply_to_id ? messages.find(x => x.id === msg.reply_to_id) : null;
+        const alignClass = isMe ? 'justify-end' : 'justify-start';
+        const bubbleClass = isMe
+          ? 'bg-tgOutLight dark:bg-tgOutDark text-slate-900 dark:text-slate-100 rounded-2xl rounded-br-sm'
+          : 'bg-white dark:bg-tgInDark text-slate-900 dark:text-slate-100 rounded-2xl rounded-bl-sm';
+
+        return `
+          <div class="msg-row flex ${alignClass} items-end gap-1.5">
+            ${isMe ? `
+              <div class="msg-actions flex items-center bg-white/90 dark:bg-tgPanelDark/90 rounded-full p-0.5 shadow-sm mb-1">
+                <button data-reply-id="${escapeHtml(msg.id)}" type="button" title="Reply" class="p-1 text-slate-500 hover:text-tgBlue rounded-full">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v4M3 10l5-5M3 10l5 5"/></svg>
+                </button>
+              </div>
+            ` : ''}
+            <div class="max-w-[82%] sm:max-w-[68%] px-3 py-2 shadow-sm ${bubbleClass} break-words">
+              ${!isMe ? `<div class="text-[11.5px] font-semibold text-tgBlue mb-0.5">${escapeHtml(msg.sender_name || 'Member')}</div>` : ''}
+              ${quoted ? `
+                <div class="mb-1.5 pl-2.5 border-l-2 border-tgBlue text-[11.5px] bg-black/5 dark:bg-white/5 rounded-r-md py-1 pr-2">
+                  <div class="font-semibold text-tgBlue">${escapeHtml(quoted.sender_name)}</div>
+                  <div class="truncate text-slate-600 dark:text-slate-300">${escapeHtml(quoted.text || '')}</div>
+                </div>
+              ` : ''}
+              <p class="text-[14.2px] leading-snug whitespace-pre-wrap">${escapeHtml(msg.text || '')}</p>
+              <div class="flex items-center justify-end gap-1 mt-1 text-[10.5px] ${isMe ? 'text-emerald-700/70 dark:text-sky-200/75' : 'text-slate-400'}">
+                <span>${formatTime(msg.created_at)}</span>
+                ${isMe ? '<svg class="w-4 h-3.5 text-tgBlue dark:text-sky-300 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M2 13l4 4L15 8M8 13l4 4 10-9"/></svg>' : ''}
+              </div>
+            </div>
+            ${!isMe ? `
+              <div class="msg-actions flex items-center bg-white/90 dark:bg-tgPanelDark/90 rounded-full p-0.5 shadow-sm mb-1">
+                <button data-reply-id="${escapeHtml(msg.id)}" type="button" title="Reply" class="p-1 text-slate-500 hover:text-tgBlue rounded-full">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v4M3 10l5-5M3 10l5 5"/></svg>
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-reply-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          replyToMessage = messages.find(m => m.id === btn.dataset.replyId) || null;
+          updateReplyStrip();
+          document.getElementById('messageInput').focus();
+        });
+      });
+
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function updateReplyStrip() {
+      const strip = document.getElementById('replyStrip');
+      if (!replyToMessage) {
+        strip.classList.add('hidden');
+        return;
+      }
+      document.getElementById('replyStripLabel').textContent = `Reply to ${replyToMessage.sender_name}`;
+      document.getElementById('replyStripText').textContent = replyToMessage.text || '';
+      strip.classList.remove('hidden');
+    }
+
+    function autoResize(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 128) + 'px';
+    }
+
+    async function handleSendMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('messageInput');
+      const text = input.value.trim();
+      if (!text || !currentUser) return;
+
+      const payload = {
+        chat_room_id: activeRoomId,
+        sender_id: currentUser.id,
+        sender_name: currentProfileName,
+        text,
+        reply_to_id: replyToMessage ? replyToMessage.id : null
+      };
+
+      input.value = '';
+      autoResize(input);
+      replyToMessage = null;
+      updateReplyStrip();
+
+      if (isDemoMode || !sb) {
+        messages.push({
+          ...payload,
+          id: 'demo_' + Date.now(),
+          created_at: new Date().toISOString()
+        });
+        renderRoomList();
+        renderActiveMessages();
+        return;
+      }
+
+      try {
+        const { data, error } = await sb.from('messages').insert(payload).select().single();
+        if (error) throw error;
+        if (data && !messages.some(m => m.id === data.id)) {
+          messages.push(data);
+          renderRoomList();
+          renderActiveMessages();
+        }
+      } catch (err) {
+        showToast('Failed to send: ' + (err.message || 'Check RLS policy'));
+      }
+    }
+
+    function initEmojiPicker() {
+      const picker = document.getElementById('emojiPicker');
+      picker.innerHTML = EMOJIS.map(em => `<button type="button" data-emoji="${em}" class="text-lg p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">${em}</button>`).join('');
+      picker.querySelectorAll('[data-emoji]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const input = document.getElementById('messageInput');
+          input.value += btn.dataset.emoji;
+          autoResize(input);
+          input.focus();
+          picker.classList.add('hidden');
+        });
+      });
+    }
+
+    function bindEvents() {
+      document.getElementById('tabSignIn').addEventListener('click', () => setAuthMode('signin'));
+      document.getElementById('tabSignUp').addEventListener('click', () => setAuthMode('signup'));
+      document.getElementById('authForm').addEventListener('submit', handleAuthSubmit);
+      document.getElementById('enterDemoBtn').addEventListener('click', () => enterApp(true));
+
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        applyTheme(!document.documentElement.classList.contains('dark'));
+      });
+
+      document.getElementById('signOutBtn').addEventListener('click', async () => {
+        if (sb && !isDemoMode) {
+          if (realtimeChannel) sb.removeChannel(realtimeChannel);
+          await sb.auth.signOut();
+        }
+        currentUser = null;
+        messages = [];
+        document.getElementById('appShell').classList.add('hidden');
+        document.getElementById('appShell').classList.remove('flex');
+        document.getElementById('authScreen').classList.remove('hidden');
+      });
+
+      document.getElementById('chatSearchInput').addEventListener('input', e => {
+        roomSearchQuery = e.target.value;
+        renderRoomList();
+      });
+
+      document.getElementById('backToListBtn').addEventListener('click', () => {
+        document.getElementById('chatPane').classList.add('hidden');
+        document.getElementById('chatPane').classList.remove('flex');
+        document.getElementById('sidebar').classList.remove('hidden');
+      });
+
+      document.getElementById('refreshMessagesBtn').addEventListener('click', () => {
+        if (isDemoMode) showToast('Demo mode active');
+        else loadMessages();
+      });
+
+      document.getElementById('cancelReplyBtn').addEventListener('click', () => {
+        replyToMessage = null;
+        updateReplyStrip();
+      });
+
+      const msgInput = document.getElementById('messageInput');
+      msgInput.addEventListener('input', () => autoResize(msgInput));
+      msgInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          document.getElementById('messageForm').requestSubmit();
+        }
+      });
+      document.getElementById('messageForm').addEventListener('submit', handleSendMessage);
+
+      document.getElementById('emojiBtn').addEventListener('click', e => {
+        e.stopPropagation();
+        document.getElementById('emojiPicker').classList.toggle('hidden');
+      });
+      document.addEventListener('click', e => {
+        const picker = document.getElementById('emojiPicker');
+        if (!picker.contains(e.target) && e.target.id !== 'emojiBtn') {
+          picker.classList.add('hidden');
+        }
+      });
+
+      // New room modal
+      const modal = document.getElementById('newRoomModal');
+      document.getElementById('newRoomBtn').addEventListener('click', () => modal.classList.remove('hidden'));
+      document.getElementById('closeNewRoomBtn').addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('cancelNewRoomBtn').addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('newRoomForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('newRoomName').value.trim();
+        if (!name) return;
+        const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || ('room_' + Date.now());
+        if (!rooms.find(r => r.id === id)) {
+          rooms.push({
+            id,
+            name,
+            color: AVATAR_COLORS[rooms.length % AVATAR_COLORS.length],
+            subtitle: 'Shared room'
+          });
+          saveRooms();
+        }
+        document.getElementById('newRoomName').value = '';
+        modal.classList.add('hidden');
+        selectRoom(id, true);
+      });
+    }
+
+    // Boot
+    let savedDark = false;
+    try { savedDark = localStorage.getItem(STORAGE_THEME_KEY) === '1'; } catch (e) {}
+    applyTheme(savedDark);
+    initEmojiPicker();
+    bindEvents();
+
+    // Auto-restore active Supabase session
+    (async () => {
+      if (!sb) return;
+      try {
+        const { data } = await sb.auth.getSession();
+        if (data && data.session && data.session.user) {
+          currentUser = data.session.user;
+          await loadProfileName();
+          enterApp(false);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>
